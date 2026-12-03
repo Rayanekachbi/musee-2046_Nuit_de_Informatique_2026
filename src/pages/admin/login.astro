@@ -16,7 +16,7 @@ let erreur = '';
 if (Astro.request.method === 'GET' && estAdmin(Astro.cookies)) return Astro.redirect(suite, 302);
 
 if (Astro.request.method === 'POST') {
-  const fd = await Astro.request.formData();
+  const fd = await Astro.request.formData().catch(() => new FormData());
   const mdp = String(fd.get('mot_de_passe') ?? '').slice(0, 200);
   const limite = limiteConnexion.verifier(Astro.locals.ipHash);
   if (!limite.ok) {

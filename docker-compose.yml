@@ -1,0 +1,19 @@
+services:
+  musee:
+    build:
+      context: .
+      args:
+        RELEASE: ${RELEASE:-docker}
+    image: musee-2046
+    ports:
+      - "4321:4321"
+    env_file: .env
+    environment:
+      HOST: 0.0.0.0
+      DATABASE_PATH: /app/data/musee.db
+      LOG_DIR: /app/logs
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+    mem_limit: 256m
+    restart: unless-stopped

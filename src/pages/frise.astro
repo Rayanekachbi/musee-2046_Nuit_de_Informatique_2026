@@ -40,7 +40,7 @@ const numeroSalle = (slug: string) => SALLES.find((s) => s.slug === slug)?.numer
             <h2 class="annee__num display">{g.annee}</h2>
             <ul class="annee__liste" role="list">
               {g.oeuvres.map((o) => (
-                <li class="entree" data-statut={o.data.statut}>
+                <li class="entree reveal" data-statut={o.data.statut}>
                   <a href={`/oeuvres/${o.id}`} class="entree__lien">
                     {o.data.titre}
                   </a>

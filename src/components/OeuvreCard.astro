@@ -16,7 +16,7 @@ const { titre, annee, statut, salle, sousTitre } = oeuvre.data;
 const Titre = niveau === 2 ? 'h2' : 'h3';
 ---
 
-<article class="carte nettete" data-slug={oeuvre.id} data-statut={statut}>
+<article class="carte nettete reveal" data-slug={oeuvre.id} data-statut={statut}>
   <div class="carte__art">
     <Artefact graine={oeuvre.id} motif={salle} futur={statut === 'futur'} taille={taille} vt={`art-${oeuvre.id}`} />
   </div>

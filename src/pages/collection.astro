@@ -158,6 +158,14 @@ const STATUTS = [
     content: counter(visibles) ' œuvres affichées';
   }
   @media (max-width: 40rem) {
+    /* Deux colonnes sur mobile : la collection se parcourt d'un coup d'œil */
+    .collection .grille {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.5rem 1rem;
+    }
+    .collection .carte__titre {
+      font-size: 1rem;
+    }
     .collection legend {
       float: none;
       width: 100%;

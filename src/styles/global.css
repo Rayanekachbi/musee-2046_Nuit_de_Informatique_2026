@@ -228,7 +228,11 @@ a:hover > .arrow, .btn:hover .arrow { transform: translate(.12em, -.12em); }
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
     .reveal {
-      animation: reveal linear both;
+      /* Longhands volontaires : le minifieur fusionnerait sinon la timeline dans le raccourci « animation », que Chrome rejette */
+      animation-name: reveal;
+      animation-duration: auto;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
       animation-timeline: view();
       animation-range: entry 0% entry 70%;
     }
@@ -355,3 +359,10 @@ html.confort *, html.confort *::before, html.confort *::after {
   initial-value: .45;
 }
 .nettete { transition: --nettete 1.2s var(--ease); }
+
+/* Cibles tactiles : les petits liens d'en-tête de section font au moins 44 px de haut */
+.section-head a, .page-tete .label a, .oeuvre .label a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}

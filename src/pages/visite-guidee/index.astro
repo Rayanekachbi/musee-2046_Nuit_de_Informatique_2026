@@ -40,7 +40,7 @@ const arrets = ARRETS.map((a, i) => {
     <ol class="parcours__liste" role="list">
       {
         arrets.map((a) => (
-          <li data-statut={a.statut}>
+          <li class="reveal" data-statut={a.statut}>
             <a href={`/visite-guidee/${a.numero}`}>
               <span class="label">Arrêt {a.numero}</span>
               <span class="parcours__titre">{a.titre}</span>

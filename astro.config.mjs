@@ -32,7 +32,7 @@ const releaseFile = {
 };
 
 export default defineConfig({
-  site: process.env.SITE_URL ?? 'http://localhost:4321',
+  site: process.env.SITE_URL || 'http://localhost:4321',
   output: 'static',
   // Corps de requête plafonné à 1 Mo : aucun envoi ne peut gonfler la mémoire du serveur
   adapter: node({ mode: 'middleware', bodySizeLimit: 1024 * 1024 }),

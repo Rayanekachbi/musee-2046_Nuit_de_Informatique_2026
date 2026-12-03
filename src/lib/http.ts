@@ -81,6 +81,7 @@ export async function lireCorps(request: Request): Promise<Record<string, unknow
       return {};
     }
   }
-  const fd = await request.formData();
+  // Corps illisible : objet vide, la validation zod répondra 400 (et non une exception 500)
+  const fd = await request.formData().catch(() => new FormData());
   return Object.fromEntries([...fd.entries()].map(([k, v]) => [k, typeof v === 'string' ? v : '']));
 }

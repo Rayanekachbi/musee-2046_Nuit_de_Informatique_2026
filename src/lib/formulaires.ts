@@ -31,7 +31,14 @@ export async function traiterFormulaire<S extends z.ZodType>(
   const vide = Object.fromEntries(champs.map((c) => [c, '']));
   if (ctx.request.method !== 'POST') return { valeurs: vide, erreurs: {}, statut: 200 };
 
-  const fd = await ctx.request.formData();
+  let fd: FormData;
+  try {
+    fd = await ctx.request.formData();
+  } catch (e) {
+    // Corps illisible (robot, envoi tronqué) : refus propre plutôt qu'une page 500
+    log({ level: 'warn', component: composant, message: 'Formulaire illisible (corps de requête mal formé)', ctx, status: 400, error: e });
+    return { valeurs: vide, erreurs: { _global: "L'envoi n'a pas pu être lu. Réessayez depuis le formulaire." }, statut: 400 };
+  }
   const valeurs = Object.fromEntries(champs.map((c) => [c, String(fd.get(c) ?? '')]));
 
   // Champ piège rempli : c'est un robot. On fait semblant d'accepter.

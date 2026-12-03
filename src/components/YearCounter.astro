@@ -88,7 +88,11 @@ const { jalons } = Astro.props;
   @supports (animation-timeline: view()) {
     @media (prefers-reduced-motion: no-preference) {
       html:not(.confort) .compteur__annee {
-        animation: compte-annees linear both;
+        /* Longhands volontaires : le minifieur fusionnerait sinon la timeline dans le raccourci « animation », que Chrome rejette */
+        animation-name: compte-annees;
+        animation-duration: auto;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
         animation-timeline: --frise;
         animation-range: contain 0% contain 100%;
       }

@@ -129,7 +129,7 @@ const CHIFFRES = [
     <ol class="expos" role="list" data-expos>
       {
         EXPOSITIONS.map((e) => (
-          <li class="expo" data-index={e.debut / 6}>
+          <li class="expo reveal" data-index={e.debut / 6}>
             <span class="label expo__creneau">{e.creneau}</span>
             <span class="display expo__titre">{e.titre}</span>
             <span class="label expo__etat" data-etat />
@@ -151,7 +151,7 @@ const CHIFFRES = [
     <dl class="chiffres__grille">
       {
         CHIFFRES.map((c) => (
-          <div class="chiffre">
+          <div class="chiffre reveal">
             <dt class="label">{c.l}</dt>
             <dd class="display">{c.n}</dd>
           </div>
@@ -323,7 +323,11 @@ const CHIFFRES = [
         background: linear-gradient(to bottom, var(--ink) 50%, var(--fade) 50%) 0 100% / 100% 200% no-repeat;
         -webkit-background-clip: text;
         background-clip: text;
-        animation: encre linear both;
+        /* Longhands volontaires : le minifieur fusionnerait sinon la timeline dans le raccourci « animation », que Chrome rejette */
+        animation-name: encre;
+        animation-duration: auto;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
         animation-timeline: view();
         animation-range: entry 20% cover 60%;
       }
