@@ -1,0 +1,100 @@
+{
+  "mesureLe": "2026-12-03T22:16:17.699Z",
+  "budgets": {
+    "htmlKo": 60,
+    "cssGzKo": 30,
+    "jsGzKo": 12,
+    "policesFichiers": 4,
+    "policesKo": 160,
+    "noeuds": 1500,
+    "images": 0,
+    "externes": 0,
+    "tasJsMo": 60,
+    "ongletMo": 300,
+    "serveurMo": 120
+  },
+  "statique": {
+    "pages": 74,
+    "htmlMaxKo": 56.1,
+    "htmlMaxPage": "/collection",
+    "htmlMoyenKo": 20,
+    "cssTotalGzKo": 24.9,
+    "cssFichiers": 32,
+    "jsMaxGzKo": 4.3,
+    "jsMaxPage": "/",
+    "policesFichiers": 3,
+    "policesKo": 61.6,
+    "noeudsMax": 783,
+    "noeudsMaxPage": "/collection",
+    "imagesMatricielles": 0,
+    "requetesExternes": 0
+  },
+  "serveur": {
+    "rssMo": 67.5,
+    "tasMo": 15.9,
+    "release": "dc23642"
+  },
+  "navigateur": {
+    "pages": [
+      {
+        "page": "/",
+        "tasJsMo": 0.8,
+        "memoirePageMo": 1,
+        "processusRenduMo": 100.7,
+        "noeuds": 634,
+        "ecouteurs": 29
+      },
+      {
+        "page": "/collection",
+        "tasJsMo": 0.8,
+        "memoirePageMo": 1.1,
+        "processusRenduMo": 108,
+        "noeuds": 1089,
+        "ecouteurs": 25
+      },
+      {
+        "page": "/oeuvres/crispr",
+        "tasJsMo": 0.8,
+        "memoirePageMo": 1,
+        "processusRenduMo": 100.8,
+        "noeuds": 340,
+        "ecouteurs": 24
+      },
+      {
+        "page": "/salles/cosmos",
+        "tasJsMo": 0.8,
+        "memoirePageMo": 1,
+        "processusRenduMo": 103.5,
+        "noeuds": 466,
+        "ecouteurs": 25
+      },
+      {
+        "page": "/frise",
+        "tasJsMo": 0.8,
+        "memoirePageMo": 1.1,
+        "processusRenduMo": 105.7,
+        "noeuds": 873,
+        "ecouteurs": 25
+      },
+      {
+        "page": "/visite-guidee/03",
+        "tasJsMo": 0.8,
+        "memoirePageMo": 1,
+        "processusRenduMo": 106,
+        "noeuds": 330,
+        "ecouteurs": 26
+      },
+      {
+        "page": "/salle-des-machines",
+        "tasJsMo": 0.8,
+        "memoirePageMo": 1.1,
+        "processusRenduMo": 111.1,
+        "noeuds": 706,
+        "ecouteurs": 28
+      }
+    ],
+    "tasJsMaxMo": 0.8,
+    "memoirePageMaxMo": 1.1,
+    "processusRenduMaxMo": 111.1
+  }
+}

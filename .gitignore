@@ -24,8 +24,8 @@ pnpm-debug.log*
 .idea/
 
 # données locales du musée
-data/
-logs/
+/data/
+/logs/
 *.db
 *.db-wal
 *.db-shm
