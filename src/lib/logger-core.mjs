@@ -101,7 +101,7 @@ export function normaliser(message) {
   return String(message ?? '')
     .replace(/"[^"\n]*"|«[^»\n]*»|“[^”\n]*”|`[^`\n]*`/g, '"…"')
     .replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi, '<id>')
-    .replace(/\b(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{8,}\b/gi, '<id>')
+    .replace(/\b(?=[0-9a-f]*\d)[0-9a-f]{8,}\b/gi, '<id>')
     .replace(/\d+/g, '#')
     .trim();
 }

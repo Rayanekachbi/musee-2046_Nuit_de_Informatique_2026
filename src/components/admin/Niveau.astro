@@ -1,0 +1,11 @@
+---
+// Badge de niveau : fatal sur fond accent, erreur en accent, avertissement en ambre, info en gris
+interface Props {
+  niveau: string;
+  demo?: boolean;
+}
+const { niveau, demo = false } = Astro.props;
+const LIBELLES: Record<string, string> = { fatal: 'Fatal', error: 'Erreur', warn: 'Avert.', info: 'Info', debug: 'Debug' };
+---
+
+<span class={`niv niv--${niveau}`}>{LIBELLES[niveau] ?? niveau}</span>{demo && <span class="niv niv--demo" title="Log de démonstration (npm run seed:logs)">Démo</span>}

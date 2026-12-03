@@ -7,8 +7,8 @@ export type Niveau = 'debug' | 'info' | 'warn' | 'error' | 'fatal';
 export interface InfoRequete {
   requestId: string | null;
   sessionId: string | null;
-  method: string;
-  url: string;
+  method: string | null;
+  url: string | null;
   userAgent: string | null;
   ipHash: string | null;
 }

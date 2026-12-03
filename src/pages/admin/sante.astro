@@ -1,0 +1,115 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import Niveau from '../../components/admin/Niveau.astro';
+import { all, get, tailleCacheRequetes } from '../../lib/db';
+import { config, tailleDossierLogs } from '../../lib/logger-core.mjs';
+import { clesEnMemoire } from '../../lib/ratelimit';
+import { diagnosticSante } from '../../lib/sante';
+import { formatParis, ilYa } from '../../lib/time';
+
+export const prerender = false;
+
+const d = diagnosticSante();
+const nbLogs = get<{ n: number }>('admin.sante.logs', 'SELECT COUNT(*) AS n FROM logs')?.n ?? 0;
+const dernieres = all<{ id: number; ts: string; level: string; component: string; message: string; source: string }>(
+  'admin.sante.dernieres',
+  "SELECT id, ts, level, component, message, source FROM logs WHERE level IN ('error','fatal') ORDER BY ts DESC, id DESC LIMIT 5",
+);
+const logsMo = Math.round((tailleDossierLogs() / 1048576) * 100) / 100;
+const pct = (v: number) => Math.min(1, v / 300);
+const uptime = (s: number) => `${Math.floor(s / 3600)} h ${Math.floor((s % 3600) / 60)} min ${s % 60} s`;
+const cfg = config();
+---
+
+<Admin titre="Santé">
+  <div>
+    <p class="a-label">(Santé) Mesuré à l'instant · {formatParis(new Date())}</p>
+    <h1 class="a-titre">Santé du serveur</h1>
+  </div>
+
+  <div class="a-cartes">
+    <div class:list={['a-carte', { 'a-carte--alerte': !d.base.ok }]}>
+      <span class="a-label">Base SQLite</span>
+      <span class:list={['valeur', 'petit', d.base.ok ? 'a-ok' : 'a-ko']}>{d.base.ok ? 'Opérationnelle' : `En panne (${d.base.erreur})`}</span>
+      <span class="a-muet tabular">SELECT 1 en {d.base.latenceMs} ms · {d.base.tailleMo} Mo</span>
+    </div>
+    <div class="a-carte">
+      <span class="a-label">Logs en base</span>
+      <span class="valeur">{nbLogs}</span>
+      <span class="a-muet">rétention {cfg.retentionJours} jours</span>
+    </div>
+    <div class="a-carte">
+      <span class="a-label">Dossier logs/ (secours)</span>
+      <span class="valeur petit tabular">{logsMo} Mo</span>
+      <span class="a-muet">fichiers .jsonl gardés 14 jours</span>
+    </div>
+    <div class="a-carte">
+      <span class="a-label">Uptime</span>
+      <span class="valeur petit tabular">{uptime(d.uptimeS)}</span>
+      <span class="a-muet">Node {d.node} · version {d.release}</span>
+    </div>
+  </div>
+
+  <section class="a-section" aria-labelledby="memoire">
+    <h2 id="memoire">Mémoire du processus Node (budget 300 Mo)</h2>
+    <div class="memoire">
+      {
+        [
+          ['RSS (mémoire totale du processus)', d.memoire.rssMo],
+          ['Tas JavaScript utilisé', d.memoire.heapUtiliseMo],
+          ['Tas JavaScript réservé', d.memoire.heapTotalMo],
+          ['Mémoire externe (buffers, SQLite)', d.memoire.externeMo],
+        ].map(([label, v]) => (
+          <div class="memoire__ligne">
+            <span>{label}</span>
+            <span class="tabular">{v} Mo</span>
+            <div class="a-barre" aria-hidden="true">
+              <span class={Number(v) > 200 ? 'haut' : undefined} style={`transform:scaleX(${pct(Number(v))})`} />
+            </div>
+          </div>
+        ))
+      }
+    </div>
+    <p class="a-muet">
+      Plafond V8 : <code>--max-old-space-size=128</code> · conteneur limité à 256 Mo · alerte dans le journal au-delà de 200 Mo de
+      RSS (vérifié toutes les 60 s) · {clesEnMemoire()} clés dans les limiteurs (plafond 5 000 chacun) · {tailleCacheRequetes()} requêtes SQL préparées en cache.
+    </p>
+  </section>
+
+  <section class="a-section" aria-labelledby="erreurs">
+    <h2 id="erreurs">5 dernières erreurs</h2>
+    {
+      dernieres.length === 0 ? (
+        <p class="a-muet">Aucune erreur enregistrée.</p>
+      ) : (
+        <ol class="a-chrono" role="list">
+          {dernieres.map((e) => (
+            <li>
+              <span class="tabular">{ilYa(e.ts)}</span>
+              <span><Niveau niveau={e.level} demo={e.source === 'seed'} /></span>
+              <span>{e.component}</span>
+              <a href={`/admin/logs/${e.id}`}>{e.message}</a>
+            </li>
+          ))}
+        </ol>
+      )
+    }
+  </section>
+  <p class="a-muet">Version publique de ce diagnostic : <a href="/api/health">/api/health</a> (JSON, sans détails sensibles).</p>
+</Admin>
+
+<style>
+  .memoire {
+    display: grid;
+    gap: 0.9rem;
+    max-width: 48rem;
+  }
+  .memoire__ligne {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.35rem 1rem;
+  }
+  .memoire__ligne .a-barre {
+    grid-column: 1 / -1;
+  }
+</style>

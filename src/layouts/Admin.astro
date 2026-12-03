@@ -1,0 +1,82 @@
+---
+import '../styles/tokens.css';
+import '../styles/fonts.css';
+import '../styles/admin.css';
+import ClientLogger from '../components/ClientLogger.astro';
+
+interface Props {
+  titre: string;
+}
+const { titre } = Astro.props;
+const chemin = Astro.url.pathname.replace(/\/+$/, '') || '/';
+const NAV = [
+  ['/admin', 'Résumé'],
+  ['/admin/logs', 'Journal'],
+  ['/admin/problemes', 'Problèmes'],
+  ['/admin/sante', 'Santé'],
+  ['/admin/chaos', 'Chaos'],
+  ['/admin/moderation', 'Modération'],
+];
+const actif = (href: string) => (href === '/admin' ? chemin === '/admin' : chemin.startsWith(href));
+---
+
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>{titre} — Admin Musée 2046</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <ClientLogger />
+  </head>
+  <body class="admin">
+    <a class="a-skip" href="#contenu">Aller au contenu</a>
+    <header class="a-tete">
+      <a class="a-marque" href="/admin">Musée 2046 <span>/ salle de contrôle</span></a>
+      <nav aria-label="Administration">
+        <ul role="list">
+          {
+            NAV.map(([href, label]) => (
+              <li>
+                <a href={href} aria-current={actif(href) ? 'page' : undefined}>
+                  {label}
+                </a>
+              </li>
+            ))
+          }
+          <li>
+            <form method="post" action="/admin/logout">
+              <button type="submit" class="a-lien">Déconnexion</button>
+            </form>
+          </li>
+        </ul>
+      </nav>
+      <a class="a-site" href="/">Voir le site <span aria-hidden="true">↗</span></a>
+    </header>
+    <main id="contenu" tabindex="-1" class="a-main">
+      <slot />
+    </main>
+    <script>
+      // Boutons « copier » : data-copier = sélecteur de l'élément dont on copie le texte
+      document.addEventListener('click', async (e) => {
+        const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-copier]');
+        if (!b) return;
+        const source = document.querySelector<HTMLElement>(b.dataset.copier ?? '');
+        const texte = source instanceof HTMLTextAreaElement ? source.value : (source?.textContent ?? '');
+        const avant = b.textContent;
+        try {
+          await navigator.clipboard.writeText(texte);
+          b.textContent = 'Copié ✓';
+        } catch {
+          if (source instanceof HTMLTextAreaElement) {
+            source.hidden = false;
+            source.select();
+          }
+          b.textContent = 'Sélectionné : Ctrl+C';
+        }
+        setTimeout(() => (b.textContent = avant), 2200);
+      });
+    </script>
+  </body>
+</html>

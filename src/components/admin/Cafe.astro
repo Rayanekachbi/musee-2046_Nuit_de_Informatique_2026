@@ -1,0 +1,103 @@
+---
+// « ☕ Café » : la vapeur disparaît en 10 minutes, le temps d'un diagnostic bien mené
+---
+
+<div class="cafe" data-cafe>
+  <svg class="cafe__svg" viewBox="0 0 120 110" aria-hidden="true">
+    <g class="cafe__vapeur">
+      <path d="M48 40c-7-8 7-13 0-24"></path>
+      <path d="M61 40c-7-8 7-13 0-24"></path>
+      <path d="M74 40c-7-8 7-13 0-24"></path>
+    </g>
+    <path class="cafe__tasse" d="M30 47h60v25a22 22 0 0 1-22 22H52a22 22 0 0 1-22-22z"></path>
+    <path class="cafe__anse" d="M90 54h5a10 10 0 0 1 0 20h-5"></path>
+    <path class="cafe__soucoupe" d="M20 101h80"></path>
+    <path class="cafe__surface" d="M34 50h52"></path>
+  </svg>
+  <div class="cafe__texte">
+    <p class="a-label">☕ Café</p>
+    <p class="cafe__minuteur tabular" data-cafe-texte>Diagnostic en cours : 00:00 — café encore chaud</p>
+  </div>
+</div>
+
+<script>
+  const boite = document.querySelector<HTMLElement>('[data-cafe]');
+  const texte = document.querySelector<HTMLElement>('[data-cafe-texte]');
+  if (boite && texte) {
+    let debut = Date.now();
+    try {
+      const s = sessionStorage.getItem('musee-cafe');
+      if (s) debut = Number(s);
+      else sessionStorage.setItem('musee-cafe', String(debut));
+    } catch {
+      /* sans stockage : le café démarre avec la page */
+    }
+    let minuteur = 0;
+    const maj = () => {
+      const s = Math.floor((Date.now() - debut) / 1000);
+      const mm = String(Math.floor(s / 60)).padStart(2, '0');
+      const ss = String(s % 60).padStart(2, '0');
+      boite.style.setProperty('--ecoule', String(Math.min(s, 600)));
+      texte.textContent =
+        s < 600 ? `Diagnostic en cours : ${mm}:${ss} — café encore chaud` : `Diagnostic en cours : ${mm}:${ss} — café froid, il est temps de transmettre aux devs`;
+    };
+    const lancer = () => {
+      clearInterval(minuteur);
+      maj();
+      minuteur = window.setInterval(maj, 1000);
+    };
+    document.addEventListener('visibilitychange', () => (document.hidden ? clearInterval(minuteur) : lancer()));
+    lancer();
+  }
+</script>
+
+<style>
+  .cafe {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.8rem 1.1rem;
+    border-radius: 0.8rem;
+    background: var(--a-carte);
+    border: 1px solid var(--a-filet);
+  }
+  .cafe__svg {
+    width: 4.2rem;
+    height: auto;
+    flex: none;
+    fill: none;
+    stroke: var(--paper);
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .cafe__surface {
+    stroke: var(--accent);
+    stroke-width: 4;
+  }
+  .cafe__vapeur {
+    animation: ondule 3.2s ease-in-out infinite;
+  }
+  /* 600 s = 10 minutes : la vapeur s'évanouit ; --ecoule reprend là où le café en était */
+  .cafe__vapeur path {
+    stroke: var(--a-muet);
+    animation: refroidit 600s linear forwards;
+    animation-delay: calc(var(--ecoule, 0) * -1s);
+  }
+  @keyframes refroidit {
+    from {
+      opacity: 0.95;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes ondule {
+    50% {
+      transform: translateY(-3px);
+    }
+  }
+  .cafe__minuteur {
+    font-size: 0.95rem;
+  }
+</style>

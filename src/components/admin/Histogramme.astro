@@ -1,0 +1,182 @@
+---
+// Histogramme par heure, barres empilées (erreurs · signalements · avertissements), SVG généré côté serveur.
+// Palette validée (dataviz) sur la surface #161513 : erreurs et avertissements ne se touchent jamais.
+import type { Barre } from '../../lib/journal-admin';
+import { formatHeure } from '../../lib/time';
+
+interface Props {
+  barres: Barre[];
+}
+const { barres } = Astro.props;
+
+const SERIES = [
+  { cle: 'erreurs', label: 'Erreurs', couleur: '#FF4A1C' },
+  { cle: 'signalements', label: 'Signalements', couleur: '#338ced' },
+  { cle: 'avertissements', label: 'Avertissements', couleur: '#D28E05' },
+] as const;
+
+const W = 960;
+const H = 200;
+const G = 34; // marge gauche (graduations)
+const B = 26; // bande de l'axe des x
+const n = Math.max(1, barres.length);
+const slot = (W - G) / n;
+const largeur = Math.max(2, Math.min(24, slot * 0.62));
+const total = (b: Barre) => b.erreurs + b.signalements + b.avertissements;
+const maxi = Math.max(1, ...barres.map(total));
+// Pas « propre » pour les graduations : 1, 2, 5 × 10^k
+const brut = maxi / 4;
+const p10 = 10 ** Math.floor(Math.log10(brut));
+const pas = [1, 2, 5, 10].map((m) => m * p10).find((v) => v >= brut) ?? brut;
+const haut = Math.ceil(maxi / pas) * pas;
+const graduations = Array.from({ length: Math.round(haut / pas) + 1 }, (_, i) => i * pas);
+const y = (v: number) => H - (v / haut) * (H - 8);
+const tousLes = Math.max(1, Math.ceil(n / 12));
+const jour = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', weekday: 'short', day: 'numeric' });
+const pic = barres.reduce((a, b) => (total(b) > total(a) ? b : a), barres[0] ?? { heure: '', erreurs: 0, signalements: 0, avertissements: 0 });
+const dateDe = (h: string) => new Date(`${h}:00:00Z`);
+
+// Segment du haut : bout arrondi de 4 px, base carrée ; 2 px d'écart entre segments
+function segment(x: number, y0: number, y1: number, arrondi: boolean): string {
+  const h = y0 - y1;
+  if (h <= 0) return '';
+  const r = arrondi ? Math.min(4, h, largeur / 2) : 0;
+  return `M${x.toFixed(1)} ${y0.toFixed(1)}V${(y1 + r).toFixed(1)}Q${x.toFixed(1)} ${y1.toFixed(1)} ${(x + r).toFixed(1)} ${y1.toFixed(1)}H${(x + largeur - r).toFixed(1)}Q${(x + largeur).toFixed(1)} ${y1.toFixed(1)} ${(x + largeur).toFixed(1)} ${(y1 + r).toFixed(1)}V${y0.toFixed(1)}Z`;
+}
+
+const colonnes = barres.map((b, i) => {
+  const x = G + i * slot + (slot - largeur) / 2;
+  const valeurs = SERIES.map((s) => b[s.cle]);
+  const dernierNonNul = valeurs.findLastIndex((v) => v > 0);
+  let base = H;
+  const segs = SERIES.map((s, k) => {
+    const v = b[s.cle];
+    if (!v) return null;
+    const hauteur = Math.max(2, H - y(v));
+    const y1 = base - hauteur;
+    const d = segment(x, base, y1, k === dernierNonNul);
+    base = y1 - 2;
+    return { d, couleur: s.couleur };
+  }).filter((s) => s !== null);
+  const titre = `${jour.format(dateDe(b.heure))} ${formatHeure(dateDe(b.heure))} : ${b.erreurs} erreur(s), ${b.signalements} signalement(s), ${b.avertissements} avertissement(s)`;
+  return { x, i, segs, titre, b };
+});
+---
+
+<figure class="histo">
+  <figcaption class="histo__legende">
+    <span class="a-label">Événements par heure (heure de Paris)</span>
+    <ul class="histo__cles" role="list">
+      {SERIES.map((s) => <li><span class="cle" style={`background:${s.couleur}`}></span>{s.label}</li>)}
+    </ul>
+  </figcaption>
+  <svg
+    viewBox={`0 0 ${W} ${H + B}`}
+    role="img"
+    aria-label={`Histogramme sur ${n} heures. Pic : ${total(pic)} événements à ${pic.heure ? formatHeure(dateDe(pic.heure)) : '—'}. Détail dans le tableau ci-dessous.`}
+  >
+    {
+      graduations.map((g) => (
+        <g class="histo__grille">
+          <line x1={G} x2={W} y1={y(g)} y2={y(g)} />
+          <text x={G - 6} y={y(g) + 4} text-anchor="end">{g}</text>
+        </g>
+      ))
+    }
+    {
+      colonnes.map((c) => (
+        <g class="histo__col">
+          <title>{c.titre}</title>
+          <rect class="histo__cible" x={G + c.i * slot} y="0" width={slot} height={H} />
+          {c.segs.map((s) => <path d={s.d} fill={s.couleur} />)}
+          {c.i % tousLes === 0 && (
+            <text class="histo__x" x={c.x + largeur / 2} y={H + 18} text-anchor="middle">
+              {formatHeure(dateDe(c.b.heure))}
+            </text>
+          )}
+        </g>
+      ))
+    }
+  </svg>
+  <details class="histo__table">
+    <summary>Voir les données en tableau</summary>
+    <table>
+      <thead><tr><th scope="col">Heure (Paris)</th>{SERIES.map((s) => <th scope="col">{s.label}</th>)}</tr></thead>
+      <tbody>
+        {
+          barres.filter((b) => total(b) > 0).map((b) => (
+            <tr>
+              <th scope="row">{jour.format(dateDe(b.heure))} {formatHeure(dateDe(b.heure))}</th>
+              <td>{b.erreurs}</td>
+              <td>{b.signalements}</td>
+              <td>{b.avertissements}</td>
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </details>
+</figure>
+
+<style>
+  .histo {
+    display: grid;
+    gap: 0.8rem;
+    margin: 0;
+    padding: 1.2rem;
+    border-radius: 0.8rem;
+    background: #161513;
+  }
+  .histo__legende {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.6rem 1.5rem;
+  }
+  .histo__cles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.2rem;
+    font-size: 0.85rem;
+  }
+  .histo__cles li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+  .cle {
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 2px;
+  }
+  svg {
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  .histo__grille line {
+    stroke: #2c2a27;
+    stroke-width: 1;
+  }
+  .histo__grille text,
+  .histo__x {
+    fill: #a8a39a;
+    font-size: 11px;
+    font-family: var(--f-text);
+    font-variant-numeric: tabular-nums;
+  }
+  .histo__cible {
+    fill: transparent;
+  }
+  .histo__col:hover .histo__cible {
+    fill: rgba(239, 236, 230, 0.06);
+  }
+  .histo__table summary {
+    cursor: pointer;
+    font-size: 0.85rem;
+    color: #a8a39a;
+  }
+  .histo__table table {
+    margin-top: 0.6rem;
+  }
+</style>

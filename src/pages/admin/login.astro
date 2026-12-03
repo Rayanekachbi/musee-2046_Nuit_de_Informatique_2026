@@ -1,0 +1,93 @@
+---
+import '../../styles/tokens.css';
+import '../../styles/fonts.css';
+import '../../styles/admin.css';
+import { estAdmin, motDePasseParDefaut, motDePasseValide, ouvrirSession } from '../../lib/auth';
+import { log } from '../../lib/logger';
+import { limiteConnexion } from '../../lib/ratelimit';
+
+export const prerender = false;
+
+// Redirection après connexion : seulement vers l'administration
+const suiteBrute = Astro.url.searchParams.get('suite') ?? '/admin';
+const suite = /^\/admin(\/|$|\?)/.test(suiteBrute) ? suiteBrute : '/admin';
+let erreur = '';
+
+if (Astro.request.method === 'GET' && estAdmin(Astro.cookies)) return Astro.redirect(suite, 302);
+
+if (Astro.request.method === 'POST') {
+  const fd = await Astro.request.formData();
+  const mdp = String(fd.get('mot_de_passe') ?? '').slice(0, 200);
+  const limite = limiteConnexion.verifier(Astro.locals.ipHash);
+  if (!limite.ok) {
+    log({ level: 'warn', component: 'auth', message: 'Échec de connexion admin : trop de tentatives, adresse bloquée 15 minutes', ctx: Astro, status: 429 });
+    erreur = `Trop de tentatives. Réessayez dans ${Math.ceil(limite.retryApres / 60)} minutes.`;
+    Astro.response.status = 429;
+  } else if (motDePasseValide(mdp)) {
+    ouvrirSession(Astro.cookies);
+    log({ level: 'info', component: 'auth', message: 'Connexion admin réussie', ctx: Astro });
+    return Astro.redirect(suite, 303);
+  } else {
+    log({ level: 'warn', component: 'auth', message: 'Échec de connexion admin (mot de passe incorrect)', ctx: Astro, status: 401 });
+    erreur = 'Mot de passe incorrect.';
+    Astro.response.status = 401;
+  }
+}
+const auRevoir = Astro.url.searchParams.has('au-revoir');
+const defaut = motDePasseParDefaut();
+---
+
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Connexion — Admin Musée 2046</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body class="admin">
+    <main class="connexion">
+      <p class="a-label">Musée 2046 · salle de contrôle</p>
+      <h1 class="a-titre">Connexion</h1>
+      <p class="a-muet">Espace réservé à l'équipe : journal des erreurs, problèmes, santé du serveur et modération.</p>
+      {auRevoir && <p class="a-notice" role="status">Vous êtes déconnecté. Bonne journée, et bon café.</p>}
+      {erreur && <p class="a-notice a-notice--erreur" role="alert" id="erreur-mdp">{erreur}</p>}
+      <form method="post" class="connexion__form">
+        <label class="a-champ" for="mot_de_passe">
+          Mot de passe
+          <input
+            id="mot_de_passe"
+            name="mot_de_passe"
+            type="password"
+            required
+            autocomplete="current-password"
+            autofocus
+            aria-describedby={erreur ? 'erreur-mdp' : undefined}
+            aria-invalid={erreur ? 'true' : undefined}
+          />
+        </label>
+        <button class="a-btn a-btn--plein" type="submit">Entrer</button>
+      </form>
+      {defaut && <p class="a-muet connexion__aide">Mot de passe de démonstration actif (voir <code>.env.example</code>) : pensez à le changer avant la mise en ligne.</p>}
+      <a class="a-site" href="/">← Retour au musée</a>
+    </main>
+  </body>
+</html>
+
+<style>
+  .connexion {
+    display: grid;
+    gap: 1.2rem;
+    max-width: 26rem;
+    margin: 12vh auto 0;
+    padding: 1.5rem;
+  }
+  .connexion__form {
+    display: grid;
+    gap: 1rem;
+  }
+  .connexion__aide {
+    font-size: 0.85rem;
+  }
+</style>

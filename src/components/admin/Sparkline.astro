@@ -1,0 +1,50 @@
+---
+// Mini-tendance sur 7 jours : une seule série, teinte discrète, aujourd'hui en accent
+interface Props {
+  valeurs: number[];
+}
+const { valeurs } = Astro.props;
+const W = 70;
+const H = 22;
+const n = valeurs.length || 1;
+const slot = W / n;
+const l = Math.min(7, slot - 2);
+const maxi = Math.max(1, ...valeurs);
+const libelle = `7 derniers jours : ${valeurs.join(', ')}`;
+---
+
+<svg class="spark" viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="img" aria-label={libelle}>
+  <title>{libelle}</title>
+  <line x1="0" x2={W} y1={H - 0.5} y2={H - 0.5} class="spark__base"></line>
+  {
+    valeurs.map((v, i) => {
+      if (!v) return null;
+      const h = Math.max(2, (v / maxi) * (H - 2));
+      const x = i * slot + (slot - l) / 2;
+      const r = Math.min(2, h / 2);
+      return (
+        <path
+          class={i === n - 1 ? 'spark__auj' : 'spark__barre'}
+          d={`M${x} ${H}V${H - h + r}Q${x} ${H - h} ${x + r} ${H - h}H${x + l - r}Q${x + l} ${H - h} ${x + l} ${H - h + r}V${H}Z`}
+        />
+      );
+    })
+  }
+</svg>
+
+<style>
+  .spark {
+    display: block;
+    overflow: visible;
+  }
+  .spark__base {
+    stroke: #2c2a27;
+    stroke-width: 1;
+  }
+  .spark__barre {
+    fill: #8a857d;
+  }
+  .spark__auj {
+    fill: #ff4a1c;
+  }
+</style>

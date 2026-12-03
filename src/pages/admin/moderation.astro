@@ -1,0 +1,96 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import { all } from '../../lib/db';
+import { formatParis } from '../../lib/time';
+
+export const prerender = false;
+
+const messages = all<{ id: number; pseudo: string; message: string; created_at: string; hidden: number }>(
+  'admin.moderation.livre_or',
+  'SELECT id, pseudo, message, created_at, hidden FROM livre_or ORDER BY id DESC LIMIT 100',
+);
+const propositions = all<{ id: number; titre: string; annee: number; description: string; signature: string | null; created_at: string; hidden: number }>(
+  'admin.moderation.propositions',
+  'SELECT id, titre, annee, description, signature, created_at, hidden FROM propositions ORDER BY id DESC LIMIT 100',
+);
+const fait = Astro.url.searchParams.get('fait');
+---
+
+<Admin titre="Modération">
+  <div>
+    <p class="a-label">(Modération) 100 derniers éléments de chaque liste</p>
+    <h1 class="a-titre">Modération</h1>
+    <p class="a-intro">Masquer un contenu le retire du site public sans le supprimer : on peut toujours l'afficher à nouveau.</p>
+  </div>
+  {fait && <p class="a-notice" role="status">Modification enregistrée.</p>}
+
+  <section class="a-section" aria-labelledby="livre">
+    <h2 id="livre">Livre d'or ({messages.length})</h2>
+    {
+      messages.length === 0 ? (
+        <p class="a-muet">Aucun message.</p>
+      ) : (
+        <div class="a-table-wrap">
+          <table>
+            <thead>
+              <tr><th scope="col">Date</th><th scope="col">Pseudo</th><th scope="col">Message</th><th scope="col">État</th><th scope="col">Action</th></tr>
+            </thead>
+            <tbody>
+              {messages.map((m) => (
+                <tr>
+                  <td class="nowrap tabular">{formatParis(m.created_at)}</td>
+                  <td>{m.pseudo}</td>
+                  <td class="msg">{m.message}</td>
+                  <td>{m.hidden ? <span class="statut statut--ignore">masqué</span> : <span class="statut statut--resolu">visible</span>}</td>
+                  <td>
+                    <form method="post" action="/api/admin/moderation">
+                      <input type="hidden" name="table" value="livre_or" />
+                      <input type="hidden" name="id" value={m.id} />
+                      <input type="hidden" name="action" value={m.hidden ? 'afficher' : 'masquer'} />
+                      <button class:list={['a-btn', { 'a-btn--danger': !m.hidden }]} type="submit">{m.hidden ? 'Afficher' : 'Masquer'}</button>
+                    </form>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )
+    }
+  </section>
+
+  <section class="a-section" aria-labelledby="props">
+    <h2 id="props">Souvenirs déposés ({propositions.length})</h2>
+    {
+      propositions.length === 0 ? (
+        <p class="a-muet">Aucune proposition.</p>
+      ) : (
+        <div class="a-table-wrap">
+          <table>
+            <thead>
+              <tr><th scope="col">Date</th><th scope="col">Titre</th><th scope="col">Description</th><th scope="col">État</th><th scope="col">Action</th></tr>
+            </thead>
+            <tbody>
+              {propositions.map((p) => (
+                <tr>
+                  <td class="nowrap tabular">{formatParis(p.created_at)}</td>
+                  <td>{p.titre} ({p.annee}){p.signature && <span class="a-muet"> · {p.signature}</span>}</td>
+                  <td class="msg">{p.description}</td>
+                  <td>{p.hidden ? <span class="statut statut--ignore">masqué</span> : <span class="statut statut--resolu">visible</span>}</td>
+                  <td>
+                    <form method="post" action="/api/admin/moderation">
+                      <input type="hidden" name="table" value="propositions" />
+                      <input type="hidden" name="id" value={p.id} />
+                      <input type="hidden" name="action" value={p.hidden ? 'afficher' : 'masquer'} />
+                      <button class:list={['a-btn', { 'a-btn--danger': !p.hidden }]} type="submit">{p.hidden ? 'Afficher' : 'Masquer'}</button>
+                    </form>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )
+    }
+  </section>
+</Admin>

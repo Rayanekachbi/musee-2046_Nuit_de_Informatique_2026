@@ -1,0 +1,171 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import Cafe from '../../components/admin/Cafe.astro';
+import Histogramme from '../../components/admin/Histogramme.astro';
+import Niveau from '../../components/admin/Niveau.astro';
+import Sparkline from '../../components/admin/Sparkline.astro';
+import { lirePeriode, NIVEAU_DE_RANG, PERIODES, resume, sparklines } from '../../lib/journal-admin';
+import { formatCourt, ilYa, versSaisieParis } from '../../lib/time';
+
+export const prerender = false;
+
+const sp = Astro.url.searchParams;
+const periode = lirePeriode(sp);
+const avecDemo = sp.get('demo') !== 'non';
+const r = resume(periode, avecDemo);
+const sparks = sparklines(r.top.map((p) => p.fingerprint));
+const lienPeriode = (cle: string) => `/admin?periode=${cle}${avecDemo ? '' : '&demo=non'}`;
+const qsPeriode = `periode=${periode.cle}${periode.du ? `&du=${encodeURIComponent(periode.du)}` : ''}`;
+---
+
+<Admin titre="Résumé">
+  <div class="tete">
+    <div>
+      <p class="a-label">(Le résumé du café) Ce qui s'est passé {periode.libelle}</p>
+      <h1 class="a-titre">Le résumé du café</h1>
+    </div>
+    <Cafe />
+  </div>
+
+  <div class="a-filtres">
+    <div class="a-champ">
+      Depuis
+      <nav class="a-pilules" aria-label="Période">
+        {PERIODES.map((p) => <a href={lienPeriode(p.cle)} aria-current={periode.cle === p.cle ? 'true' : undefined}>{p.label}</a>)}
+      </nav>
+    </div>
+    <form method="get" class="libre">
+      <input type="hidden" name="periode" value="libre" />
+      {!avecDemo && <input type="hidden" name="demo" value="non" />}
+      <label class="a-champ">Date et heure libres (Paris)
+        <input type="datetime-local" name="du" value={periode.du || versSaisieParis(periode.depuis)} required />
+      </label>
+      <button class="a-btn" type="submit">Appliquer</button>
+    </form>
+    <a class="a-btn" href={`/admin?${qsPeriode}${avecDemo ? '&demo=non' : ''}`}>{avecDemo ? 'Masquer la démo (seed)' : 'Inclure la démo (seed)'}</a>
+  </div>
+
+  <section class="a-section" aria-labelledby="phrase-titre">
+    <h2 id="phrase-titre">En une phrase</h2>
+    <p class="a-phrase">{r.phrase}</p>
+    {
+      r.cause?.hint && (
+        <div class="a-piste">
+          <p class="a-label">Piste de diagnostic</p>
+          <p>{r.cause.hint}</p>
+          <p class="a-muet">
+            <a href={`/admin/logs/${r.cause.dernier_id}`}>Ouvrir le problème n°1 et copier le rapport pour les devs →</a>
+          </p>
+        </div>
+      )
+    }
+  </section>
+
+  <section class="a-cartes" aria-label="Chiffres clés">
+    <div class:list={['a-carte', { 'a-carte--alerte': r.erreurs > 0 }]}>
+      <span class="a-label">Erreurs et fatals</span>
+      <span class="valeur">{r.erreurs}</span>
+      <span class="a-muet">dont {r.fatals} fatal{r.fatals > 1 ? 's' : ''}</span>
+    </div>
+    <div class="a-carte">
+      <span class="a-label">Avertissements</span>
+      <span class="valeur">{r.avertissements}</span>
+      <span class="a-muet">hors signalements</span>
+    </div>
+    <div class="a-carte">
+      <span class="a-label">Signalements de visiteurs</span>
+      <span class="valeur">{r.signalements}</span>
+      <span class="a-muet">{r.signalementsInfo.dernier ? `dernier ${ilYa(r.signalementsInfo.dernier)}` : 'aucun'}</span>
+    </div>
+    <div class="a-carte">
+      <span class="a-label">Sessions touchées</span>
+      <span class="valeur">{r.sessions}</span>
+      <span class="a-muet">navigateurs distincts</span>
+    </div>
+    <div class="a-carte">
+      <span class="a-label">Composant le plus touché</span>
+      <span class="valeur petit">{r.plusTouche?.component ?? '—'}</span>
+      <span class="a-muet">{r.plusTouche ? `${r.plusTouche.n} erreurs` : 'aucune erreur'}</span>
+    </div>
+  </section>
+
+  <section class="a-section" aria-labelledby="top-titre">
+    <h2 id="top-titre">Top 5 des problèmes {periode.libelle}</h2>
+    {
+      r.top.length === 0 ? (
+        <p class="a-muet">Aucun problème sur la période.</p>
+      ) : (
+        <div class="a-table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Niveau</th>
+                <th scope="col">Problème</th>
+                <th scope="col">Composant</th>
+                <th scope="col" class="num">Fois</th>
+                <th scope="col">Première</th>
+                <th scope="col">Dernière</th>
+                <th scope="col">7 jours</th>
+                <th scope="col">Statut</th>
+              </tr>
+            </thead>
+            <tbody>
+              {r.top.map((p) => (
+                <tr>
+                  <td><Niveau niveau={NIVEAU_DE_RANG[p.rang] ?? p.level} /></td>
+                  <td class="msg">
+                    <a href={`/admin/logs/${p.dernier_id}`}>{p.message}</a>
+                    {p.hint && <p class="a-muet piste-courte">↳ {p.hint}</p>}
+                  </td>
+                  <td class="nowrap">{p.component}</td>
+                  <td class="num">{p.n}</td>
+                  <td class="nowrap">{formatCourt(p.premier)}</td>
+                  <td class="nowrap">{formatCourt(p.dernier)}</td>
+                  <td><Sparkline valeurs={sparks.get(p.fingerprint) ?? []} /></td>
+                  <td><span class={`statut statut--${p.statut}`}>{p.statut}</span></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )
+    }
+  </section>
+
+  <section class="a-section" aria-labelledby="histo-titre">
+    <h2 id="histo-titre">Heure par heure</h2>
+    <Histogramme barres={r.histogramme} />
+  </section>
+
+  <section class="a-section" aria-labelledby="raccourcis">
+    <h2 id="raccourcis">Aller plus loin</h2>
+    <div class="a-pilules">
+      <a href={`/admin/logs?${qsPeriode}&niveau=error`}>Toutes les erreurs de la période</a>
+      <a href={`/admin/logs?${qsPeriode}&composant=signalement`}>Lire les signalements</a>
+      <a href="/admin/problemes">Tous les problèmes</a>
+      <a href="/admin/sante">Santé du serveur</a>
+      <a href="/admin/chaos">Provoquer une panne (démo)</a>
+    </div>
+  </section>
+</Admin>
+
+<style>
+  .tete {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: end;
+    gap: 1rem 2rem;
+  }
+  .libre {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    align-items: end;
+  }
+  .piste-courte {
+    margin-top: 0.25rem;
+    font-size: 0.8rem;
+    max-width: 60ch;
+  }
+</style>

@@ -1,0 +1,213 @@
+---
+import Admin from '../../layouts/Admin.astro';
+
+export const prerender = false;
+
+interface Panne {
+  id: string;
+  titre: string;
+  detail: string;
+  cote: 'front' | 'serveur';
+}
+const COUCHES: { nom: string; composant: string; pannes: Panne[] }[] = [
+  {
+    nom: 'Navigateur',
+    composant: 'front',
+    pannes: [
+      { id: 'js', titre: 'Erreur JavaScript', detail: 'Un throw non rattrapé, capté par window.onerror.', cote: 'front' },
+      { id: 'promesse', titre: 'Promesse rejetée', detail: 'Un rejet sans .catch(), capté par unhandledrejection.', cote: 'front' },
+      { id: 'ressource', titre: 'Ressource manquante', detail: 'Une image /introuvable.png : log front et 404 côté serveur.', cote: 'front' },
+      { id: 'fetch500', titre: 'fetch vers une route en 500', detail: 'Log front relié au serveur par le x-request-id.', cote: 'front' },
+    ],
+  },
+  {
+    nom: 'Base de données',
+    composant: 'db',
+    pannes: [
+      { id: 'sql-invalide', titre: 'SQL invalide', detail: 'SELEC * FROM livre_or → SQLITE_ERROR (syntax error).', cote: 'serveur' },
+      { id: 'contrainte', titre: 'Contrainte violée', detail: 'INSERT d’un message de 600 caractères → SQLITE_CONSTRAINT_CHECK.', cote: 'serveur' },
+      { id: 'lecture-seule', titre: 'Base en lecture seule', detail: 'Connexion readonly puis écriture → SQLITE_READONLY.', cote: 'serveur' },
+      { id: 'lente', titre: 'Requête lente (2,5 s)', detail: 'Log db « requête lente » et log serveur « requête lente ».', cote: 'serveur' },
+    ],
+  },
+  {
+    nom: 'API et serveur',
+    composant: 'api:chaos · serveur',
+    pannes: [
+      { id: 'http500', titre: 'Exception dans une API', detail: 'Erreur 500 avec code incident, journalisée par api:chaos et serveur.', cote: 'serveur' },
+      { id: 'rejet-serveur', titre: 'Promesse rejetée côté serveur', detail: 'unhandledRejection → log fatal (le serveur continue).', cote: 'serveur' },
+    ],
+  },
+  {
+    nom: 'Service externe',
+    composant: 'externe',
+    pannes: [
+      { id: 'externe', titre: 'API externe en timeout', detail: 'fetch vers 10.255.255.1 avec AbortSignal.timeout(1500).', cote: 'serveur' },
+    ],
+  },
+];
+---
+
+<Admin titre="Chaos">
+  <div>
+    <p class="a-label">(Chaos) Démonstration pour le jury</p>
+    <h1 class="a-titre">Provoquer une panne</h1>
+    <p class="a-intro">
+      Chaque bouton déclenche volontairement une vraie panne dans une couche du site. Le log créé apparaît aussitôt dans le
+      journal : suivez le lien pour voir la piste de diagnostic et la chronologie corrélée.
+    </p>
+  </div>
+
+  <div class="couches">
+    {
+      COUCHES.map((c) => (
+        <section class="couche" aria-labelledby={`couche-${c.composant}`}>
+          <h2 id={`couche-${c.composant}`}>
+            {c.nom} <span class="a-muet">({c.composant})</span>
+          </h2>
+          <ul role="list">
+            {c.pannes.map((p) => (
+              <li class="panne">
+                <div>
+                  <p class="panne__titre">{p.titre}</p>
+                  <p class="a-muet panne__detail">{p.detail}</p>
+                  <p class="panne__resultat" role="status" aria-live="polite" data-resultat={p.id} />
+                </div>
+                <button class="a-btn a-btn--danger" type="button" data-panne={p.id} data-cote={p.cote}>
+                  Déclencher
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))
+    }
+  </div>
+  <img id="chaos-img" alt="" hidden width="1" height="1" />
+</Admin>
+
+<script>
+  // Marqueur unique (hexadécimal) : retrouve le log navigateur créé, sans casser le regroupement par empreinte
+  const marqueur = () => Date.now().toString(16) + Math.floor(Math.random() * 0xfff).toString(16);
+  const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+  async function appelServeur(action: string, extra: Record<string, unknown> = {}) {
+    const rep = await fetch('/api/admin/chaos', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ action, ...extra }),
+    });
+    const json = await rep.json().catch(() => ({}));
+    return { rep, json };
+  }
+
+  async function retrouverLogFront(m: string): Promise<number | null> {
+    for (let i = 0; i < 8; i++) {
+      await pause(400);
+      // L'événement peut arriver après coup (chargement d'image) : on vide la file à chaque essai
+      window.__musee?.flush();
+      await pause(150);
+      const { json } = await appelServeur('trouver', { marqueur: m });
+      if (json.logId) return json.logId;
+    }
+    return null;
+  }
+
+  function afficher(id: string, html: { texte: string; lien?: string; libelle?: string }) {
+    const zone = document.querySelector<HTMLElement>(`[data-resultat="${id}"]`);
+    if (!zone) return;
+    zone.textContent = html.texte + ' ';
+    if (html.lien) {
+      const a = document.createElement('a');
+      a.href = html.lien;
+      a.textContent = html.libelle ?? 'Voir le log →';
+      zone.append(a);
+    }
+  }
+
+  async function declencher(id: string, bouton: HTMLButtonElement) {
+    bouton.disabled = true;
+    afficher(id, { texte: 'En cours…' });
+    try {
+      if (id === 'js' || id === 'promesse' || id === 'ressource') {
+        const m = marqueur();
+        if (id === 'js') setTimeout(() => {
+          throw new TypeError(`Chaos ${m} : erreur JavaScript volontaire`);
+        });
+        if (id === 'promesse') Promise.reject(new Error(`Chaos ${m} : promesse rejetée volontairement`));
+        if (id === 'ressource') {
+          const img = document.getElementById('chaos-img') as HTMLImageElement;
+          img.src = `/introuvable.png?chaos=${m}`;
+        }
+        const logId = await retrouverLogFront(m);
+        afficher(id, logId ? { texte: 'Log navigateur créé.', lien: `/admin/logs/${logId}` } : { texte: 'Envoyé ; le log apparaîtra dans le journal sous quelques secondes.', lien: '/admin/logs?periode=1h&composant=front', libelle: 'Ouvrir le journal →' });
+        return;
+      }
+      if (id === 'fetch500') {
+        const rep = await fetch('/api/admin/chaos', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ action: 'http500' }),
+        });
+        const rid = rep.headers.get('x-request-id') ?? '';
+        window.__musee?.flush();
+        await pause(800);
+        afficher(id, { texte: `Réponse ${rep.status}, request-id ${rid.slice(0, 8)} : front, API et serveur sont reliés.`, lien: `/admin/logs?periode=1h&rid=${rid.slice(0, 8)}`, libelle: 'Voir la chronologie →' });
+        return;
+      }
+      const { rep, json } = await appelServeur(id);
+      const rid = rep.headers.get('x-request-id') ?? '';
+      if (json.logId) afficher(id, { texte: json.message ?? 'Log créé.', lien: `/admin/logs/${json.logId}` });
+      else afficher(id, { texte: json.message ?? `Réponse ${rep.status}.`, lien: `/admin/logs?periode=1h&rid=${rid.slice(0, 8)}`, libelle: 'Voir les logs de cette requête →' });
+    } catch (e) {
+      afficher(id, { texte: `Échec inattendu : ${(e as Error).message}` });
+    } finally {
+      bouton.disabled = false;
+    }
+  }
+
+  document.querySelectorAll<HTMLButtonElement>('[data-panne]').forEach((b) =>
+    b.addEventListener('click', () => declencher(b.dataset.panne ?? '', b)),
+  );
+</script>
+
+<style>
+  .couches {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr));
+    gap: 1.5rem;
+  }
+  .couche {
+    display: grid;
+    gap: 0.8rem;
+    align-content: start;
+    padding: 1.2rem;
+    border-radius: 0.8rem;
+    background: var(--a-carte);
+    border: 1px solid var(--a-filet);
+  }
+  .couche h2 {
+    font-size: 1.1rem;
+  }
+  .panne {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 1rem;
+    align-items: start;
+    padding-block: 0.8rem;
+    border-top: 1px solid var(--a-filet);
+  }
+  .panne__titre {
+    font-weight: 600;
+  }
+  .panne__detail {
+    font-size: 0.85rem;
+  }
+  .panne__resultat {
+    margin-top: 0.4rem;
+    font-size: 0.85rem;
+  }
+  .panne__resultat:empty {
+    display: none;
+  }
+</style>

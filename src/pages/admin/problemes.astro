@@ -1,0 +1,99 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import Niveau from '../../components/admin/Niveau.astro';
+import Sparkline from '../../components/admin/Sparkline.astro';
+import { lirePeriode, NIVEAU_DE_RANG, problemes, sparklines } from '../../lib/journal-admin';
+import { formatCourt } from '../../lib/time';
+
+export const prerender = false;
+
+const sp = Astro.url.searchParams;
+const periode = lirePeriode(sp, '7j');
+const tri = sp.get('tri') === 'nombre' ? 'nombre' : 'dernier';
+const STATUTS = ['ouvert', 'transmis', 'resolu', 'ignore'];
+const statut = STATUTS.includes(sp.get('statut') ?? '') ? sp.get('statut')! : '';
+const liste = problemes({ depuis: periode.depuis.toISOString(), tri, statut: statut || undefined });
+const sparks = sparklines(liste.slice(0, 200).map((p) => p.fingerprint));
+const lien = (modifs: Record<string, string>) => {
+  const q = new URLSearchParams(sp);
+  for (const [k, v] of Object.entries(modifs)) (v ? q.set(k, v) : q.delete(k));
+  return `?${q.toString()}`;
+};
+---
+
+<Admin titre="Problèmes">
+  <div>
+    <p class="a-label">(Problèmes) {liste.length} regroupés par empreinte · {periode.libelle}</p>
+    <h1 class="a-titre">Problèmes</h1>
+    <p class="a-intro">Chaque ligne regroupe les avertissements et erreurs identiques (même composant, même message normalisé, même endroit du code). Changez le statut depuis la fiche pour suivre ce qui est transmis ou résolu.</p>
+  </div>
+
+  <div class="a-filtres">
+    <div class="a-champ">Période
+      <nav class="a-pilules" aria-label="Période">
+        {[['24h', '24 h'], ['7j', '7 jours'], ['hier', 'Hier 15h45']].map(([cle, label]) => <a href={lien({ periode: cle })} aria-current={periode.cle === cle ? 'true' : undefined}>{label}</a>)}
+      </nav>
+    </div>
+    <div class="a-champ">Trier par
+      <nav class="a-pilules" aria-label="Tri">
+        <a href={lien({ tri: 'dernier' })} aria-current={tri === 'dernier' ? 'true' : undefined}>Dernière apparition</a>
+        <a href={lien({ tri: 'nombre' })} aria-current={tri === 'nombre' ? 'true' : undefined}>Nombre</a>
+      </nav>
+    </div>
+    <div class="a-champ">Statut
+      <nav class="a-pilules" aria-label="Statut">
+        <a href={lien({ statut: '' })} aria-current={!statut ? 'true' : undefined}>Tous</a>
+        {STATUTS.map((s) => <a href={lien({ statut: s })} aria-current={statut === s ? 'true' : undefined}>{s}</a>)}
+      </nav>
+    </div>
+  </div>
+
+  {
+    liste.length === 0 ? (
+      <p class="a-muet">Aucun problème pour ces filtres.</p>
+    ) : (
+      <div class="a-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Statut</th>
+              <th scope="col">Niveau max</th>
+              <th scope="col">Composant</th>
+              <th scope="col">Message</th>
+              <th scope="col" class="num">Fois</th>
+              <th scope="col" class="num">Sessions</th>
+              <th scope="col">Première</th>
+              <th scope="col">Dernière</th>
+              <th scope="col">7 jours</th>
+            </tr>
+          </thead>
+          <tbody>
+            {liste.map((p) => (
+              <tr>
+                <td><span class={`statut statut--${p.statut}`}>{p.statut}</span></td>
+                <td><Niveau niveau={NIVEAU_DE_RANG[p.rang] ?? p.level} /></td>
+                <td class="nowrap">{p.component}</td>
+                <td class="msg">
+                  <a href={`/admin/logs/${p.dernier_id}`}>{p.message}</a>
+                  {p.note && <p class="a-muet note">Note : {p.note}</p>}
+                </td>
+                <td class="num">{p.n}</td>
+                <td class="num">{p.sessions}</td>
+                <td class="nowrap">{formatCourt(p.premier)}</td>
+                <td class="nowrap">{formatCourt(p.dernier)}</td>
+                <td><Sparkline valeurs={sparks.get(p.fingerprint) ?? []} /></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )
+  }
+</Admin>
+
+<style>
+  .note {
+    margin-top: 0.25rem;
+    font-size: 0.8rem;
+  }
+</style>
