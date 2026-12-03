@@ -8,10 +8,29 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "preview": "astro preview",
+    "start": "node --max-old-space-size=128 server.mjs",
+    "seed:logs": "node scripts/seed-logs.mjs",
+    "purge:logs": "node scripts/purge-logs.mjs",
+    "budget": "node scripts/budget.mjs",
+    "build:mesure": "astro build && node scripts/budget.mjs && astro build",
     "astro": "astro"
   },
   "dependencies": {
-    "astro": "^7.4.14"
-  }
+    "@astrojs/node": "^11.1.15",
+    "@fontsource-variable/space-grotesk": "^5.3.0",
+    "@fontsource/anton": "^5.3.0",
+    "@fontsource/instrument-serif": "^5.3.0",
+    "astro": "^7.4.14",
+    "better-sqlite3": "^13.2.0",
+    "compression": "^1.8.2",
+    "express": "^5.3.0"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/compression": "^1.8.1",
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.11"
+  },
+  "description": "Musée 2046 — le musée des réussites de l'Humanité (Nuit de l'Info 2026)",
+  "private": true
 }

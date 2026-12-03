@@ -22,3 +22,10 @@ pnpm-debug.log*
 
 # jetbrains setting folder
 .idea/
+
+# données locales du musée
+data/
+logs/
+*.db
+*.db-wal
+*.db-shm
