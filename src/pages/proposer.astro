@@ -1,0 +1,125 @@
+---
+import { z } from 'astro/zod';
+import Base from '../layouts/Base.astro';
+import Champ from '../components/Champ.astro';
+import { run } from '../lib/db';
+import { CHAMP_PIEGE, premierEnErreur, traiterFormulaire } from '../lib/formulaires';
+import { infoRequete } from '../lib/logger';
+import { SALLES, SALLE_SLUGS } from '../data/salles';
+
+export const prerender = false;
+
+const CHAMPS = ['titre', 'annee', 'salle', 'description', 'signature'];
+const Schema = z.object({
+  titre: z.string().trim().min(3, 'Le titre doit faire au moins 3 caractères.').max(80, 'Le titre doit faire 80 caractères au maximum.'),
+  annee: z.coerce
+    .number({ error: 'Indiquez une année en chiffres.' })
+    .int('Indiquez une année entière.')
+    .min(2027, "L'année doit être comprise entre 2027 et 2046.")
+    .max(2046, "L'année doit être comprise entre 2027 et 2046."),
+  salle: z.enum(SALLE_SLUGS, { error: 'Choisissez une salle dans la liste.' }),
+  description: z
+    .string()
+    .trim()
+    .min(20, 'La description doit faire au moins 20 caractères.')
+    .max(800, 'La description doit faire 800 caractères au maximum.'),
+  signature: z.string().trim().max(40, 'La signature doit faire 40 caractères au maximum.'),
+});
+
+const req = infoRequete(Astro);
+const resultat = await traiterFormulaire(Astro, {
+  composant: 'api:propositions',
+  schema: Schema,
+  champs: CHAMPS,
+  redirection: '/proposer?merci=1',
+  enregistrer: (d) =>
+    run(
+      'propositions.inserer',
+      `INSERT INTO propositions (titre, annee, salle, description, signature, created_at, ip_hash)
+       VALUES (@titre, @annee, @salle, @description, @signature, @created_at, @ip_hash)`,
+      { ...d, signature: d.signature || null, created_at: new Date().toISOString(), ip_hash: Astro.locals.ipHash },
+      { req },
+    ),
+});
+if (resultat.reponse) return resultat.reponse;
+Astro.response.status = resultat.statut;
+
+const merci = Astro.url.searchParams.has('merci');
+const focus = premierEnErreur(CHAMPS, resultat.erreurs);
+const { valeurs, erreurs } = resultat;
+const options = SALLES.map((s) => ({ value: s.slug, label: `Salle ${s.numero} — ${s.nom}` }));
+---
+
+<Base titre="Déposer un souvenir du futur" description="Vous aussi, vous avez vu 2046 ? Déposez votre souvenir du futur au musée.">
+  <header class="page-tete wrap">
+    <p class="label">(Votre tour) Collection participative</p>
+    <h1 class="display">Déposez un souvenir <span class="outline">du futur</span></h1>
+    <p class="lead">
+      Une invention, une découverte, une victoire collective que vous aimeriez voir arriver avant 2046 ? Décrivez-la :
+      elle rejoindra le <a href="/visiteurs">cabinet des souvenirs déposés</a>.
+    </p>
+  </header>
+
+  <div class="proposer wrap">
+    <section aria-labelledby="form-titre" class="proposer__form">
+      <h2 id="form-titre" class="label">(Formulaire) Tous les champs sont obligatoires sauf la signature</h2>
+      {
+        merci && (
+          <p class="notice" role="status">
+            Merci ! Votre souvenir du futur est déposé. <a href="/visiteurs">Le voir dans le cabinet</a>.
+          </p>
+        )
+      }
+      {erreurs._global && <p class="notice notice--error" role="alert">{erreurs._global}</p>}
+      {Object.keys(erreurs).length > 0 && !erreurs._global && (
+        <p class="notice notice--error" role="alert">Le souvenir n'a pas été déposé : corrigez les champs signalés.</p>
+      )}
+      <form class="form" method="post" action="/proposer">
+        <Champ nom="titre" label="Titre du souvenir" valeur={valeurs.titre} erreur={erreurs.titre} aide="Entre 3 et 80 caractères. Exemple : « La pluie qui recharge les téléphones »." minlength={3} maxlength={80} focus={focus === 'titre'} />
+        <Champ nom="annee" type="number" label="Année" valeur={valeurs.annee} erreur={erreurs.annee} aide="Entre 2027 et 2046." min={2027} max={2046} focus={focus === 'annee'} />
+        <Champ nom="salle" type="select" label="Salle" valeur={valeurs.salle} erreur={erreurs.salle} options={options} focus={focus === 'salle'} />
+        <Champ nom="description" type="textarea" label="Description" valeur={valeurs.description} erreur={erreurs.description} aide="Entre 20 et 800 caractères. Racontez ce qui s'est passé, et pourquoi c'est une réussite." minlength={20} maxlength={800} rows={7} focus={focus === 'description'} />
+        <Champ nom="signature" label="Signature" requis={false} valeur={valeurs.signature} erreur={erreurs.signature} aide="40 caractères maximum. Laissez vide pour rester anonyme." maxlength={40} focus={focus === 'signature'} />
+        <div class="hp" aria-hidden="true">
+          <label for="site-web">Ne pas remplir</label>
+          <input id="site-web" name={CHAMP_PIEGE} type="text" tabindex="-1" autocomplete="off" />
+        </div>
+        <button class="btn btn--solid" type="submit">Déposer mon souvenir <span class="arrow" aria-hidden="true">↗</span></button>
+      </form>
+    </section>
+    <aside class="proposer__aide" aria-labelledby="aide-titre">
+      <h2 id="aide-titre" class="label">(Conseils) Un bon souvenir du futur</h2>
+      <ul class="prose">
+        <li>Il est <strong>optimiste et plausible</strong> : il pourrait vraiment arriver.</li>
+        <li>Il ne cite ni marque ni personne réelle.</li>
+        <li>Il dit ce qui a changé pour les gens, pas seulement pour la technique.</li>
+        <li>Il relie 2046 à aujourd'hui : qu'est-ce qui existe déjà en germe ?</li>
+      </ul>
+    </aside>
+  </div>
+</Base>
+
+<style>
+  .proposer {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
+    gap: 3rem clamp(1.5rem, 4vw, 4rem);
+    padding-bottom: clamp(4rem, 9vw, 8rem);
+    align-items: start;
+  }
+  .proposer__form,
+  .proposer__aide {
+    display: grid;
+    gap: 1.25rem;
+  }
+  .proposer__aide {
+    padding: 1.5rem;
+    border: 1px dashed var(--accent);
+    border-radius: 1rem;
+  }
+  @media (max-width: 56rem) {
+    .proposer {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

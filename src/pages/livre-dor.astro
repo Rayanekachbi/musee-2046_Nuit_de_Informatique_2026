@@ -1,0 +1,164 @@
+---
+import { z } from 'astro/zod';
+import Base from '../layouts/Base.astro';
+import Champ from '../components/Champ.astro';
+import { all, get, run } from '../lib/db';
+import { CHAMP_PIEGE, premierEnErreur, traiterFormulaire } from '../lib/formulaires';
+import { infoRequete } from '../lib/logger';
+import { formatJour } from '../lib/time';
+
+export const prerender = false;
+
+const CHAMPS = ['pseudo', 'message'];
+const Schema = z.object({
+  pseudo: z.string().trim().min(2, 'Votre pseudo doit faire au moins 2 caractères.').max(40, 'Votre pseudo doit faire 40 caractères au maximum.'),
+  message: z.string().trim().min(5, 'Votre message doit faire au moins 5 caractères.').max(500, 'Votre message doit faire 500 caractères au maximum.'),
+});
+
+const req = infoRequete(Astro);
+const resultat = await traiterFormulaire(Astro, {
+  composant: 'api:livre-or',
+  schema: Schema,
+  champs: CHAMPS,
+  redirection: '/livre-dor?merci=1#messages',
+  enregistrer: (d) =>
+    run(
+      'livre_or.inserer',
+      'INSERT INTO livre_or (pseudo, message, created_at, ip_hash) VALUES (@pseudo, @message, @created_at, @ip_hash)',
+      { ...d, created_at: new Date().toISOString(), ip_hash: Astro.locals.ipHash },
+      { req },
+    ),
+});
+if (resultat.reponse) return resultat.reponse;
+Astro.response.status = resultat.statut;
+
+const PAR_PAGE = 30;
+const page = Math.max(1, Math.min(1000, Number.parseInt(Astro.url.searchParams.get('page') ?? '1', 10) || 1));
+const messages = all<{ id: number; pseudo: string; message: string; created_at: string }>(
+  'livre_or.page',
+  'SELECT id, pseudo, message, created_at FROM livre_or WHERE hidden = 0 ORDER BY id DESC LIMIT ? OFFSET ?',
+  [PAR_PAGE, (page - 1) * PAR_PAGE],
+  { req },
+);
+const total = get<{ n: number }>('livre_or.total', 'SELECT COUNT(*) AS n FROM livre_or WHERE hidden = 0', undefined, { req })?.n ?? 0;
+const pages = Math.max(1, Math.ceil(total / PAR_PAGE));
+const merci = Astro.url.searchParams.has('merci');
+const focus = premierEnErreur(CHAMPS, resultat.erreurs);
+const { valeurs, erreurs } = resultat;
+---
+
+<Base titre="Livre d'or" description="Laissez un mot dans le livre d'or du Musée 2046.">
+  <header class="page-tete wrap">
+    <p class="label">(Livre d'or) {total} message{total > 1 ? 's' : ''}</p>
+    <h1 class="display">Livre d'or</h1>
+    <p class="lead">Un mot pour l'équipe, un souvenir de visite, une idée pour 2046 : laissez une trace avant que tout s'efface.</p>
+  </header>
+
+  <div class="livre wrap">
+    <section class="livre__form" aria-labelledby="signer">
+      <h2 id="signer" class="label">(Signer) Votre message</h2>
+      {merci && <p class="notice" role="status">Merci ! Votre message est publié dans le livre d'or.</p>}
+      {erreurs._global && <p class="notice notice--error" role="alert">{erreurs._global}</p>}
+      {Object.keys(erreurs).length > 0 && !erreurs._global && (
+        <p class="notice notice--error" role="alert">Le message n'a pas été envoyé : corrigez les champs signalés.</p>
+      )}
+      <form class="form" method="post" action="/livre-dor" novalidate={false}>
+        <Champ nom="pseudo" label="Pseudo" valeur={valeurs.pseudo} erreur={erreurs.pseudo} aide="Entre 2 et 40 caractères." minlength={2} maxlength={40} focus={focus === 'pseudo'} autocomplete="nickname" />
+        <Champ nom="message" type="textarea" label="Message" valeur={valeurs.message} erreur={erreurs.message} aide="Entre 5 et 500 caractères." minlength={5} maxlength={500} focus={focus === 'message'} />
+        <div class="hp" aria-hidden="true">
+          <label for="site-web">Ne pas remplir</label>
+          <input id="site-web" name={CHAMP_PIEGE} type="text" tabindex="-1" autocomplete="off" />
+        </div>
+        <button class="btn btn--solid" type="submit">Signer le livre d'or <span class="arrow" aria-hidden="true">↗</span></button>
+      </form>
+    </section>
+
+    <section class="livre__messages" id="messages" aria-labelledby="messages-titre" tabindex="-1">
+      <h2 id="messages-titre" class="label">(Messages) Les plus récents d'abord</h2>
+      {
+        messages.length === 0 ? (
+          <p class="vide serif">Le livre est encore vierge. Soyez la première personne à y écrire.</p>
+        ) : (
+          <ol class="messages" role="list">
+            {messages.map((m) => (
+              <li>
+                <blockquote>
+                  <p>{m.message}</p>
+                </blockquote>
+                <p class="messages__signature">
+                  <span class="messages__pseudo">{m.pseudo}</span> · <time datetime={m.created_at}>{formatJour(m.created_at)}</time>
+                </p>
+              </li>
+            ))}
+          </ol>
+        )
+      }
+      {
+        pages > 1 && (
+          <nav class="pagination" aria-label="Pages du livre d'or">
+            {page > 1 && <a class="btn" href={`/livre-dor?page=${page - 1}#messages`}>← Plus récents</a>}
+            <span class="label">Page {page} / {pages}</span>
+            {page < pages && <a class="btn" href={`/livre-dor?page=${page + 1}#messages`}>Plus anciens →</a>}
+          </nav>
+        )
+      }
+    </section>
+  </div>
+</Base>
+
+<style>
+  .livre {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 3rem clamp(1.5rem, 4vw, 4rem);
+    padding-bottom: clamp(4rem, 9vw, 8rem);
+    align-items: start;
+  }
+  .livre__form,
+  .livre__messages {
+    display: grid;
+    gap: 1.25rem;
+  }
+  .livre__form {
+    position: sticky;
+    top: calc(var(--header-h) + 1.5rem);
+  }
+  .messages li {
+    padding-block: 1.25rem;
+    border-top: 1px solid var(--line);
+  }
+  .messages blockquote p {
+    font-family: var(--f-accent);
+    font-style: italic;
+    font-size: clamp(1.35rem, 2vw, 1.8rem);
+    line-height: 1.25;
+    white-space: pre-line;
+  }
+  .messages__signature {
+    margin-top: 0.6rem;
+    color: var(--ink-soft);
+    font-size: 0.92rem;
+  }
+  .messages__pseudo {
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .vide {
+    font-size: 1.6rem;
+    color: var(--ink-soft);
+  }
+  .pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+  }
+  @media (max-width: 56rem) {
+    .livre {
+      grid-template-columns: 1fr;
+    }
+    .livre__form {
+      position: static;
+    }
+  }
+</style>

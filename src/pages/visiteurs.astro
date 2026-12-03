@@ -1,0 +1,106 @@
+---
+import Base from '../layouts/Base.astro';
+import Artefact from '../components/Artefact.astro';
+import { all, get } from '../lib/db';
+import { infoRequete } from '../lib/logger';
+import { formatJour } from '../lib/time';
+import { SALLES, type SalleSlug } from '../data/salles';
+
+export const prerender = false;
+
+interface Proposition {
+  id: number;
+  titre: string;
+  annee: number;
+  salle: string;
+  description: string;
+  signature: string | null;
+  created_at: string;
+}
+
+const req = infoRequete(Astro);
+const PAR_PAGE = 24;
+const page = Math.max(1, Math.min(1000, Number.parseInt(Astro.url.searchParams.get('page') ?? '1', 10) || 1));
+const props = all<Proposition>(
+  'propositions.page',
+  'SELECT id, titre, annee, salle, description, signature, created_at FROM propositions WHERE hidden = 0 ORDER BY id DESC LIMIT ? OFFSET ?',
+  [PAR_PAGE, (page - 1) * PAR_PAGE],
+  { req },
+);
+const total = get<{ n: number }>('propositions.total', 'SELECT COUNT(*) AS n FROM propositions WHERE hidden = 0', undefined, { req })?.n ?? 0;
+const pages = Math.max(1, Math.ceil(total / PAR_PAGE));
+const salle = (slug: string) => SALLES.find((s) => s.slug === slug);
+const motif = (slug: string): SalleSlug => (SALLES.some((s) => s.slug === slug) ? (slug as SalleSlug) : 'insolites');
+---
+
+<Base titre="Cabinet des souvenirs déposés" description="Les souvenirs du futur déposés par les visiteurs du Musée 2046.">
+  <header class="page-tete wrap">
+    <p class="label">(Cabinet des curiosités) {total} souvenir{total > 1 ? 's' : ''} déposé{total > 1 ? 's' : ''}</p>
+    <h1 class="display">Cabinet des souvenirs déposés</h1>
+    <p class="lead">Ici, ce sont les visiteurs qui se souviennent du futur. Chaque proposition reçoit son propre artefact.</p>
+    <div class="btn-row">
+      <a class="btn btn--solid" href="/proposer">Déposer un souvenir <span class="arrow" aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+
+  <section class="wrap cabinet" aria-label="Souvenirs déposés">
+    {
+      props.length === 0 ? (
+        <p class="vide serif">
+          Le cabinet est encore vide. <a href="/proposer">Déposez le premier souvenir du futur</a>.
+        </p>
+      ) : (
+        <ul class="grille-oeuvres" role="list">
+          {props.map((p) => (
+            <li class="carte" data-statut="futur">
+              <div class="carte__art">
+                <Artefact graine={`visiteur-${p.id}`} motif={motif(p.salle)} futur taille="s" />
+              </div>
+              <p class="carte__annee display">{p.annee}</p>
+              <h2 class="carte__titre">{p.titre}</h2>
+              <p class="cabinet__desc">{p.description}</p>
+              <p class="carte__sous">
+                {p.signature ? `Déposé par ${p.signature}` : 'Déposé anonymement'} · <time datetime={p.created_at}>{formatJour(p.created_at)}</time>
+                {salle(p.salle) && <> · Salle {salle(p.salle)!.numero}</>}
+              </p>
+            </li>
+          ))}
+        </ul>
+      )
+    }
+    {
+      pages > 1 && (
+        <nav class="pagination" aria-label="Pages du cabinet">
+          {page > 1 && <a class="btn" href={`/visiteurs?page=${page - 1}`}>← Plus récents</a>}
+          <span class="label">Page {page} / {pages}</span>
+          {page < pages && <a class="btn" href={`/visiteurs?page=${page + 1}`}>Plus anciens →</a>}
+        </nav>
+      )
+    }
+  </section>
+</Base>
+
+<style>
+  .page-tete .btn-row {
+    margin-top: 1.5rem;
+  }
+  .cabinet {
+    padding-bottom: clamp(4rem, 9vw, 8rem);
+    display: grid;
+    gap: 2rem;
+  }
+  .cabinet__desc {
+    white-space: pre-line;
+    line-height: 1.5;
+  }
+  .vide {
+    font-size: 1.6rem;
+    color: var(--ink-soft);
+  }
+  .pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+  }
+</style>

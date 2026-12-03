@@ -1,0 +1,71 @@
+---
+import Base from '../layouts/Base.astro';
+
+export const prerender = false;
+
+// Code incident : 8 premiers caractères du request-id (en-tête x-request-id posé par Express)
+const requestId = Astro.request.headers.get('x-request-id') ?? Astro.locals.requestId ?? '';
+const incident = requestId.slice(0, 8) || 'inconnu';
+---
+
+<Base titre="Faille temporelle" description="Une erreur est survenue." incident={incident} noindex>
+  <section class="faille wrap" data-incident={incident}>
+    <p class="faille__code display outline" aria-hidden="true">500</p>
+    <div class="faille__texte">
+      <p class="label">(Erreur 500) Incident {incident}</p>
+      <h1 class="display">Faille temporelle.</h1>
+      <p class="lead">
+        Quelque chose s'est mal passé entre 2026 et 2046. Ce n'est pas de votre faute, et l'équipe a déjà la trace de
+        l'incident.
+      </p>
+      <p class="faille__ref">
+        Code incident : <strong class="tabular">{incident}</strong>. Si le problème continue, signalez-le avec ce code.
+      </p>
+      <div class="btn-row">
+        <button class="btn btn--solid" type="button" commandfor="signaler" command="show-modal" aria-haspopup="dialog">
+          Signaler le problème
+        </button>
+        <a class="btn" href="/">Revenir à l'accueil</a>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  // Trace côté navigateur, reliée au serveur par le code incident (et la session)
+  const code = document.querySelector<HTMLElement>('[data-incident]')?.dataset.incident ?? 'INCONNU';
+  window.__musee?.log('error', `Page « faille temporelle » affichée (incident ${code})`, { incident: code });
+</script>
+
+<style>
+  .faille {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 1.5rem;
+    padding-block: clamp(2rem, 5vw, 4rem) clamp(4rem, 8vw, 7rem);
+  }
+  .faille__code {
+    grid-column: 1 / -1;
+    font-size: clamp(9rem, 38vw, 34rem);
+    line-height: 0.78;
+    -webkit-text-stroke-color: var(--accent);
+  }
+  .faille__texte {
+    grid-column: 1 / span 8;
+    display: grid;
+    gap: 1.3rem;
+  }
+  .faille h1 {
+    font-size: var(--fs-h2);
+  }
+  .faille__ref {
+    padding: 1rem 1.25rem;
+    border-left: 4px solid var(--accent);
+    background: var(--paper-2);
+  }
+  @media (max-width: 56rem) {
+    .faille__texte {
+      grid-column: 1 / -1;
+    }
+  }
+</style>

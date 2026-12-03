@@ -1,0 +1,83 @@
+---
+// Champ de formulaire accessible : label explicite, aide et erreur reliées par aria-describedby
+interface Option {
+  value: string;
+  label: string;
+}
+interface Props {
+  nom: string;
+  label: string;
+  type?: 'text' | 'textarea' | 'number' | 'select';
+  valeur?: string;
+  erreur?: string;
+  aide?: string;
+  requis?: boolean;
+  min?: number;
+  max?: number;
+  minlength?: number;
+  maxlength?: number;
+  options?: Option[];
+  focus?: boolean;
+  rows?: number;
+  autocomplete?: string;
+}
+const {
+  nom,
+  label,
+  type = 'text',
+  valeur = '',
+  erreur,
+  aide,
+  requis = true,
+  min,
+  max,
+  minlength,
+  maxlength,
+  options = [],
+  focus = false,
+  rows = 5,
+  autocomplete = 'off',
+} = Astro.props;
+const id = `champ-${nom}`;
+const decrit = [erreur ? `${id}-erreur` : null, aide ? `${id}-aide` : null].filter(Boolean).join(' ') || undefined;
+const communs = {
+  id,
+  name: nom,
+  required: requis,
+  'aria-describedby': decrit,
+  'aria-invalid': erreur ? 'true' : undefined,
+  autofocus: focus,
+};
+---
+
+<div class="field">
+  <label for={id}>{label}{!requis && <span class="muted"> (facultatif)</span>}</label>
+  {
+    type === 'textarea' ? (
+      <textarea {...communs} rows={rows} minlength={minlength} maxlength={maxlength}>{valeur}</textarea>
+    ) : type === 'select' ? (
+      <select {...communs}>
+        <option value="">Choisir…</option>
+        {options.map((o) => (
+          <option value={o.value} selected={o.value === valeur}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    ) : (
+      <input
+        {...communs}
+        type={type}
+        value={valeur}
+        min={min}
+        max={max}
+        minlength={minlength}
+        maxlength={maxlength}
+        autocomplete={autocomplete}
+        inputmode={type === 'number' ? 'numeric' : undefined}
+      />
+    )
+  }
+  {erreur && <p id={`${id}-erreur`} class="err">{erreur}</p>}
+  {aide && <p id={`${id}-aide`} class="hint">{aide}</p>}
+</div>

@@ -1,0 +1,146 @@
+---
+import Base from '../layouts/Base.astro';
+import OeuvreCard from '../components/OeuvreCard.astro';
+import { EXPOSITIONS } from '../data/expositions';
+import { creneauCourant, formatRebours } from '../lib/expo';
+import { toutesLesOeuvres } from '../lib/oeuvres';
+
+export const prerender = false;
+
+// Rotation toutes les 6 heures, heure de Paris
+const { index, resteSecondes } = creneauCourant();
+const expo = EXPOSITIONS[index];
+const aVenir = [1, 2, 3].map((d) => EXPOSITIONS[(index + d) % EXPOSITIONS.length]);
+const toutes = await toutesLesOeuvres();
+const oeuvres = expo.oeuvres.map((slug) => toutes.find((o) => o.id === slug)).filter((o) => o !== undefined);
+const fermeture = Date.now() + resteSecondes * 1000;
+Astro.response.headers.set('cache-control', 'no-cache');
+---
+
+<Base titre={`Exposition éphémère : ${expo.titre}`} description={`Exposition éphémère du Musée 2046 en ce moment : ${expo.titre}. Une nouvelle exposition toutes les 6 heures.`}>
+  <header class="expo-tete wrap">
+    <p class="label">(Exposition éphémère) En ce moment · {expo.creneau}, heure de Paris</p>
+    <h1 class="display">{expo.titre}</h1>
+    <div class="expo-tete__bas">
+      <p class="expo-tete__texte">{expo.texte}</p>
+      <p class="expo-tete__compte" data-fermeture={fermeture}>
+        <span class="label">Ferme dans</span>
+        <span class="display tabular" data-rebours>{formatRebours(resteSecondes)}</span>
+      </p>
+    </div>
+  </header>
+
+  <section class="wrap expo-oeuvres" aria-labelledby="oeuvres-titre">
+    <div class="section-head">
+      <h2 id="oeuvres-titre" class="label">({oeuvres.length} œuvres) Sélection de la commissaire</h2>
+    </div>
+    <div class="grille-oeuvres">
+      {oeuvres.map((o) => <OeuvreCard oeuvre={o} taille="m" />)}
+    </div>
+  </section>
+
+  <section class="wrap expo-avenir" aria-labelledby="avenir-titre">
+    <div class="section-head">
+      <h2 id="avenir-titre" class="label">(À venir) Les prochaines expositions</h2>
+      <p class="label muted">Rotation toutes les 6 heures</p>
+    </div>
+    <ol class="avenir" role="list">
+      {
+        aVenir.map((e) => (
+          <li>
+            <span class="label">{e.creneau}</span>
+            <span class="display">{e.titre}</span>
+            <span class="avenir__n label">{e.oeuvres.length} œuvres</span>
+          </li>
+        ))
+      }
+    </ol>
+  </section>
+</Base>
+
+<script>
+  import { formatRebours } from '../lib/expo';
+
+  // Compte à rebours : en pause onglet caché, rechargement à la fermeture
+  const boite = document.querySelector<HTMLElement>('[data-fermeture]');
+  const cible = document.querySelector<HTMLElement>('[data-rebours]');
+  if (boite && cible) {
+    const fin = Number(boite.dataset.fermeture);
+    let minuteur = 0;
+    const maj = () => {
+      const reste = (fin - Date.now()) / 1000;
+      cible.textContent = formatRebours(reste);
+      if (reste <= 0) {
+        clearInterval(minuteur);
+        location.reload();
+      }
+    };
+    const lancer = () => {
+      clearInterval(minuteur);
+      maj();
+      minuteur = window.setInterval(maj, 1000);
+    };
+    document.addEventListener('visibilitychange', () => (document.hidden ? clearInterval(minuteur) : lancer()));
+    lancer();
+  }
+</script>
+
+<style>
+  .expo-tete {
+    padding-block: clamp(2.5rem, 6vw, 5rem) clamp(2rem, 4vw, 3rem);
+    display: grid;
+    gap: 1.5rem;
+  }
+  .expo-tete h1 {
+    font-size: var(--fs-h1);
+  }
+  .expo-tete__bas {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: 2rem;
+    align-items: end;
+  }
+  .expo-tete__texte {
+    font-size: clamp(1.15rem, 1.6vw, 1.4rem);
+    line-height: 1.5;
+    max-width: 58ch;
+  }
+  .expo-tete__compte {
+    display: grid;
+    gap: 0.4rem;
+    justify-items: end;
+  }
+  .expo-tete__compte .display {
+    font-size: clamp(3rem, 8vw, 7rem);
+  }
+  .expo-oeuvres {
+    padding-bottom: clamp(3rem, 6vw, 5rem);
+  }
+  .expo-avenir {
+    padding-bottom: clamp(4rem, 9vw, 8rem);
+  }
+  .avenir li {
+    display: grid;
+    grid-template-columns: 9rem 1fr auto;
+    align-items: baseline;
+    gap: 1rem;
+    padding-block: 1rem;
+    border-top: 1px solid var(--line);
+  }
+  .avenir .display {
+    font-size: clamp(1.8rem, 4.5vw, 4rem);
+    color: var(--ink-soft);
+  }
+  @media (max-width: 48rem) {
+    .expo-tete__bas {
+      grid-template-columns: 1fr;
+    }
+    .expo-tete__compte {
+      justify-items: start;
+    }
+    .avenir li {
+      grid-template-columns: 1fr;
+      gap: 0.3rem;
+    }
+  }
+</style>
