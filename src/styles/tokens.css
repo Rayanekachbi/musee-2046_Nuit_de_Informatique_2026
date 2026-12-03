@@ -1,0 +1,39 @@
+/* Jetons de design du Musée 2046 */
+:root {
+  --paper: #EFECE6;
+  --paper-2: #E4E0D8;
+  --ink: #0D0D0D;
+  --ink-soft: #57534D;
+  --line: rgba(13, 13, 13, .16);
+  --accent: #FF4A1C; /* décor et très grands textes uniquement (contraste insuffisant pour le petit texte) */
+  --warn: #B87900;
+  --ok: #2F6B3A;
+
+  --f-display: 'Anton', Impact, 'Arial Narrow Bold', sans-serif;
+  --f-text: 'Space Grotesk Variable', system-ui, sans-serif;
+  --f-accent: 'Instrument Serif', Georgia, serif; /* italique, mots-clés comme « souvenirs » */
+
+  --space: clamp(1rem, 4vw, 4rem);
+  --ease: cubic-bezier(.2, .7, .1, 1);
+
+  /* Couleurs sémantiques (inversées dans les sections sombres) */
+  --bg: var(--paper);
+  --fg: var(--ink);
+  --muted: var(--ink-soft);
+  --rule: var(--line);
+  --fade: #7E7A73; /* gris du manifeste avant défilement : 3,6:1 sur papier, réservé au grand texte */
+
+  /* Échelle typographique */
+  --fs-hero: clamp(4.5rem, 22vw, 24rem);
+  --fs-h1: clamp(3.25rem, 11vw, 11rem);
+  --fs-h2: clamp(2.5rem, 7vw, 7rem);
+  --fs-h3: clamp(1.5rem, 2.6vw, 2.4rem);
+  --fs-text: 1.0625rem;
+  --fs-small: .875rem;
+  --fs-label: .78rem;
+  --lh-text: 1.6;
+  --measure: 68ch;
+
+  --header-h: 4.25rem;
+  --pill: 999px;
+}

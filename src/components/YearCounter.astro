@@ -1,0 +1,169 @@
+---
+// Compteur d'années 2006 → 2046 piloté par le défilement, en CSS pur :
+// @property --annee (entier animable) + animation-timeline + counter().
+// Repli statique « 2006 → 2046 » sans prise en charge, en mouvement réduit ou en mode Confort.
+import Badge from './Badge.astro';
+
+interface Jalon {
+  slug: string;
+  annee: number;
+  titre: string;
+  statut: 'archive' | 'futur';
+}
+interface Props {
+  jalons: Jalon[];
+}
+const { jalons } = Astro.props;
+---
+
+<div class="compteur">
+  <div class="compteur__colle" aria-hidden="true">
+    <p class="label compteur__legende">(Année en cours de visite)</p>
+    <p class="compteur__annee display"></p>
+  </div>
+  <p class="sr-only">
+    Quarante années, de 2006 à 2046, résumées en {jalons.length} jalons. La ligne du présent, 2026, sépare les archives
+    réelles des souvenirs du futur.
+  </p>
+  <ol class="compteur__jalons" role="list">
+    {
+      jalons.map((j) => (
+        <li class="jalon" style={`--y:${j.annee}`} data-statut={j.statut}>
+          <a href={`/oeuvres/${j.slug}`}>
+            <span class="jalon__annee display">{j.annee}</span>
+            <span class="jalon__titre">{j.titre}</span>
+            <Badge statut={j.statut} court />
+          </a>
+        </li>
+      ))
+    }
+  </ol>
+  <div class="compteur__present" style="--y:2026">
+    <span class="label">Aujourd'hui — 2026</span>
+  </div>
+</div>
+
+<style>
+  @property --annee {
+    syntax: '<integer>';
+    inherits: false;
+    initial-value: 2006;
+  }
+  @keyframes compte-annees {
+    from {
+      --annee: 2006;
+    }
+    to {
+      --annee: 2046;
+    }
+  }
+  .compteur {
+    --hauteur: 330svh;
+    --vue: calc(100svh - var(--header-h));
+    position: relative;
+    height: var(--hauteur);
+    view-timeline-name: --frise;
+  }
+  .compteur__colle {
+    position: sticky;
+    top: var(--header-h);
+    z-index: 2;
+    height: var(--vue);
+    width: 58%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1rem;
+  }
+  .compteur__annee {
+    font-size: clamp(6rem, 25vw, 24rem);
+    line-height: 0.8;
+    counter-reset: annee var(--annee);
+    font-variant-numeric: tabular-nums;
+  }
+  .compteur__annee::before {
+    content: '2006 → 2046';
+    font-size: 0.36em;
+  }
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      html:not(.confort) .compteur__annee {
+        animation: compte-annees linear both;
+        animation-timeline: --frise;
+        animation-range: contain 0% contain 100%;
+      }
+      html:not(.confort) .compteur__annee::before {
+        content: counter(annee);
+        font-size: 1em;
+      }
+    }
+  }
+  .compteur__jalons {
+    position: absolute;
+    inset: 0 0 0 60%;
+  }
+  /* Chaque jalon passe au centre de l'écran quand le compteur affiche son année */
+  .jalon {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(var(--header-h) + var(--vue) / 2 + (var(--y) - 2006) / 40 * (100% - var(--vue) - var(--header-h)));
+    transform: translateY(-50%);
+  }
+  .jalon a {
+    display: grid;
+    gap: 0.45rem;
+    justify-items: start;
+    padding: 1rem 0 1rem 1.2rem;
+    border-left: 2px solid var(--fg);
+    text-decoration: none;
+  }
+  .jalon[data-statut='futur'] a {
+    border-left: 2px dashed var(--accent);
+  }
+  .jalon__annee {
+    font-size: clamp(2.2rem, 4vw, 3.6rem);
+  }
+  .jalon[data-statut='futur'] .jalon__annee {
+    color: transparent;
+    -webkit-text-stroke: 1.5px var(--accent);
+  }
+  .jalon__titre {
+    font-size: 1.15rem;
+    font-weight: 500;
+  }
+  .jalon a:hover .jalon__titre {
+    text-decoration: underline;
+  }
+  .compteur__present {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(var(--header-h) + var(--vue) / 2 + (var(--y) - 2006) / 40 * (100% - var(--vue) - var(--header-h)));
+    border-top: 2px solid var(--accent);
+  }
+  .compteur__present .label {
+    position: absolute;
+    right: 0;
+    top: 0.6rem;
+    color: var(--accent);
+  }
+  @media (max-width: 48rem) {
+    .compteur {
+      --hauteur: 300svh;
+    }
+    .compteur__colle {
+      width: auto;
+      height: auto;
+      padding-block: 1rem;
+      background: var(--bg);
+      border-bottom: 1px solid var(--rule);
+    }
+    .compteur__annee {
+      font-size: clamp(4.5rem, 30vw, 9rem);
+    }
+    .compteur__jalons {
+      inset: 0 0 0 12%;
+    }
+  }
+</style>

@@ -1,0 +1,30 @@
+---
+// Artefact génératif rendu au build : un SVG déterministe, monochrome, un seul accent
+import { genererArtefact, type ArtMotif, type ArtSize } from '../lib/artefact';
+
+interface Props {
+  graine: string;
+  motif: ArtMotif;
+  futur?: boolean;
+  taille?: ArtSize;
+  /** Texte alternatif ; absent = artefact décoratif (aria-hidden) */
+  label?: string;
+  /** Nom de transition de vue (posé seulement au survol/focus des cartes) */
+  vt?: string;
+  class?: string;
+}
+
+const { graine, motif, futur = false, taille = 'm', label, vt, class: cls } = Astro.props;
+const contenu = genererArtefact(graine, motif, taille);
+---
+
+<svg
+  class:list={['art', `art--${taille}`, { 'art--futur': futur }, cls]}
+  viewBox="0 0 200 200"
+  role={label ? 'img' : undefined}
+  aria-label={label}
+  aria-hidden={label ? undefined : 'true'}
+  focusable="false"
+  style={vt ? `--vt:${vt}` : undefined}
+  set:html={contenu}
+></svg>

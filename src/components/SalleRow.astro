@@ -1,0 +1,142 @@
+---
+// Grande ligne pleine largeur d'une salle. Sur ordinateur, l'artefact suit le curseur
+// (un seul écouteur pointermove passif par liste, throttlé par requestAnimationFrame).
+import Artefact from './Artefact.astro';
+import type { Salle } from '../data/salles';
+
+interface Props {
+  salle: Salle;
+  nombre: number;
+}
+const { salle, nombre } = Astro.props;
+---
+
+<li class="rangee">
+  <a class="rangee__lien" href={`/salles/${salle.slug}`}>
+    <span class="rangee__int">
+      <span class="rangee__num label">{salle.numero}</span>
+      <span class="rangee__nom display">{salle.nom}</span>
+      <span class="rangee__meta label">
+        {nombre} œuvre{nombre > 1 ? 's' : ''}
+        <span class="arrow" aria-hidden="true">↗</span>
+      </span>
+    </span>
+    <span class="rangee__art" aria-hidden="true">
+      <Artefact graine={`salle-${salle.slug}`} motif={salle.slug} taille="m" />
+    </span>
+  </a>
+</li>
+
+<script>
+  const fin = matchMedia('(hover: hover) and (pointer: fine)');
+  document.querySelectorAll<HTMLElement>('[data-salles]').forEach((liste) => {
+    let ctrl: AbortController | null = null;
+    const brancher = () => {
+      ctrl?.abort();
+      ctrl = null;
+      if (!fin.matches) return;
+      ctrl = new AbortController();
+      let raf = 0;
+      let x = 0;
+      let y = 0;
+      liste.addEventListener(
+        'pointermove',
+        (e) => {
+          x = e.clientX;
+          y = e.clientY;
+          if (raf) return;
+          raf = requestAnimationFrame(() => {
+            raf = 0;
+            liste.style.setProperty('--mx', `${x}px`);
+            liste.style.setProperty('--my', `${y}px`);
+          });
+        },
+        { passive: true, signal: ctrl.signal },
+      );
+    };
+    brancher();
+    fin.addEventListener('change', brancher);
+  });
+</script>
+
+<style>
+  .rangee {
+    border-top: 1px solid var(--rule);
+  }
+  .rangee:last-child {
+    border-bottom: 1px solid var(--rule);
+  }
+  .rangee__lien {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding-block: clamp(1rem, 2.2vw, 1.9rem);
+    text-decoration: none;
+  }
+  .rangee__int {
+    flex: 1;
+    display: grid;
+    grid-template-columns: clamp(2.5rem, 6vw, 6rem) 1fr auto;
+    align-items: baseline;
+    gap: 1rem;
+    transition: transform 0.55s var(--ease);
+  }
+  .rangee__nom {
+    font-size: clamp(2.1rem, 6.4vw, 6.6rem);
+  }
+  .rangee__num,
+  .rangee__meta {
+    transition: color 0.3s;
+  }
+  .rangee__meta {
+    white-space: nowrap;
+  }
+  .rangee__lien:hover .rangee__int,
+  .rangee__lien:focus-visible .rangee__int {
+    transform: translateX(1.5rem);
+  }
+  .rangee__lien:hover .rangee__num,
+  .rangee__lien:focus-visible .rangee__num {
+    color: var(--accent);
+  }
+  .rangee__art {
+    flex: none;
+    width: clamp(3.5rem, 14vw, 5rem);
+    color: var(--fg);
+  }
+
+  /* Ordinateur : l'artefact devient une vignette qui suit le curseur */
+  @media (hover: hover) and (pointer: fine) {
+    .rangee__art {
+      position: fixed;
+      left: 0;
+      top: 0;
+      z-index: 40;
+      width: clamp(10rem, 17vw, 16rem);
+      padding: 1.2rem;
+      border-radius: 50%;
+      background: var(--paper-2);
+      color: var(--ink);
+      pointer-events: none;
+      opacity: 0;
+      transform: translate3d(var(--mx, 50vw), var(--my, 50vh), 0) translate(-50%, -50%) scale(0.6) rotate(-8deg);
+      transition:
+        opacity 0.3s,
+        transform 0.5s var(--ease);
+    }
+    .rangee__lien:hover .rangee__art {
+      opacity: 1;
+      transform: translate3d(var(--mx, 50vw), var(--my, 50vh), 0) translate(-50%, -50%) scale(1) rotate(0);
+      will-change: transform;
+    }
+  }
+  @media (max-width: 40rem) {
+    .rangee__int {
+      grid-template-columns: 1fr auto;
+      row-gap: 0.3rem;
+    }
+    .rangee__num {
+      grid-column: 1 / -1;
+    }
+  }
+</style>

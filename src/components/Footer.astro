@@ -1,0 +1,183 @@
+---
+import Seal from './Seal.astro';
+import MemoryGauge from './MemoryGauge.astro';
+import { EQUIPE } from '../config';
+
+const release = import.meta.env.RELEASE ?? 'dev';
+const PLAN = [
+  {
+    titre: 'Le musée',
+    liens: [
+      ['/salles', 'Les salles'],
+      ['/collection', 'Collection'],
+      ['/frise', 'Frise 2006 → 2046'],
+      ['/exposition', 'Exposition éphémère'],
+    ],
+  },
+  {
+    titre: 'Visiter',
+    liens: [
+      ['/visite-guidee', 'Visite guidée avec Ada'],
+      ['/livre-dor', "Livre d'or"],
+      ['/visiteurs', 'Cabinet des souvenirs déposés'],
+      ['/proposer', 'Déposer un souvenir'],
+    ],
+  },
+  {
+    titre: 'Coulisses',
+    liens: [
+      ['/salle-des-machines', 'Salle des machines'],
+      ['/a-propos', 'À propos'],
+      ['/accessibilite', 'Accessibilité'],
+      ['/mentions-legales', 'Mentions légales'],
+    ],
+  },
+];
+---
+
+<footer class="pied dark">
+  <a class="cta" href="/proposer">
+    <span class="label cta__label">(Votre tour) Il vous reste un souvenir du futur ?</span>
+    <span class="cta__texte display">Déposez un souvenir <span class="arrow" aria-hidden="true">↗</span></span>
+  </a>
+
+  <div class="pied__grille wrap">
+    <div class="pied__sceau">
+      <Seal taille="clamp(7rem, 12vw, 10rem)" />
+    </div>
+    {
+      PLAN.map((col) => (
+        <nav class="pied__col" aria-label={col.titre}>
+          <h2 class="label muted">{col.titre}</h2>
+          <ul role="list">
+            {col.liens.map(([href, label]) => (
+              <li>
+                <a href={href}>{label}</a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      ))
+    }
+    <div class="pied__outils">
+      <h2 class="label muted">Prends tes ailes</h2>
+      <MemoryGauge />
+      <button class="lien-signaler" type="button" commandfor="signaler" command="show-modal" aria-haspopup="dialog">
+        Signaler un problème
+      </button>
+    </div>
+  </div>
+
+  <div class="pied__bas wrap">
+    <p>Conçu en une nuit par {EQUIPE.nom} ({EQUIPE.ecole}) pour la 20e Nuit de l'Info.</p>
+    <p class="tabular">Version {release} · Entrée libre · Aucun cookie de suivi</p>
+  </div>
+</footer>
+
+<style>
+  .cta {
+    position: relative;
+    isolation: isolate;
+    display: block;
+    padding: clamp(3rem, 9vw, 8rem) var(--space) clamp(2.5rem, 6vw, 5rem);
+    overflow: hidden;
+    text-decoration: none;
+    border-bottom: 1px solid var(--rule);
+    transition: color 0.4s var(--ease);
+  }
+  .cta::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--accent);
+    transform: translateY(101%);
+    transition: transform 0.6s var(--ease);
+  }
+  .cta:hover,
+  .cta:focus-visible {
+    color: var(--ink);
+  }
+  .cta:hover::before,
+  .cta:focus-visible::before {
+    transform: none;
+  }
+  .cta:focus-visible {
+    outline-offset: -6px;
+  }
+  .cta__label {
+    display: block;
+    margin-bottom: 1.2rem;
+  }
+  .cta__texte {
+    display: block;
+    font-size: clamp(3rem, 12.4vw, 13rem);
+  }
+  .pied__grille {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 2.5rem clamp(1rem, 2vw, 2rem);
+    padding-block: clamp(3rem, 6vw, 5rem);
+  }
+  .pied__sceau {
+    grid-column: span 3;
+  }
+  .pied__col {
+    grid-column: span 2;
+  }
+  .pied__outils {
+    grid-column: span 3;
+    display: grid;
+    gap: 1.1rem;
+    align-content: start;
+  }
+  .pied__col h2,
+  .pied__outils h2 {
+    margin-bottom: 0.9rem;
+  }
+  .pied__col li + li {
+    margin-top: 0.2rem;
+  }
+  .pied__col a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    text-decoration: none;
+  }
+  .pied__col a:hover {
+    text-decoration: underline;
+  }
+  .lien-signaler {
+    justify-self: start;
+    min-height: 2.75rem;
+    text-decoration: underline;
+    text-underline-offset: 0.22em;
+    font-weight: 500;
+  }
+  .pied__bas {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem 2rem;
+    padding-block: 1.5rem 2rem;
+    border-top: 1px solid var(--rule);
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+  @media (max-width: 64rem) {
+    .pied__sceau {
+      grid-column: span 12;
+    }
+    .pied__col {
+      grid-column: span 4;
+    }
+    .pied__outils {
+      grid-column: span 12;
+    }
+  }
+  @media (max-width: 40rem) {
+    .pied__col {
+      grid-column: span 12;
+    }
+  }
+</style>

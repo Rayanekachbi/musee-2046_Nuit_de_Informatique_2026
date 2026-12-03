@@ -1,0 +1,60 @@
+---
+// Sceau rotatif : logo, signature de pied de page et avatar d'Ada
+import { uid } from '../lib/uid';
+
+interface Props {
+  taille?: string;
+  tourne?: boolean;
+  class?: string;
+}
+const { taille = '3rem', tourne = true, class: cls } = Astro.props;
+const id = uid('sceau');
+---
+
+<svg
+  class:list={['sceau', { 'sceau--tourne': tourne }, cls]}
+  viewBox="0 0 120 120"
+  style={`--taille:${taille}`}
+  aria-hidden="true"
+  focusable="false"
+>
+  <defs><path id={id} d="M15 60a45 45 0 1 1 90 0a45 45 0 1 1-90 0"></path></defs>
+  <circle class="sceau__bord" cx="60" cy="60" r="58.5"></circle>
+  <g class="sceau__anneau">
+    <text><textPath href={`#${id}`} textLength="281" lengthAdjust="spacing">MUSÉE 2046 · SOUVENIRS DU FUTUR ·</textPath></text>
+  </g>
+  <path class="sceau__etoile" d="M60 40Q60 60 80 60Q60 60 60 80Q60 60 40 60Q60 60 60 40Z"></path>
+</svg>
+
+<style>
+  .sceau {
+    width: var(--taille);
+    height: var(--taille);
+    flex: none;
+    overflow: visible;
+  }
+  .sceau__bord {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.2;
+  }
+  .sceau text {
+    font-family: var(--f-text);
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    fill: currentColor;
+  }
+  .sceau__etoile {
+    fill: var(--accent);
+  }
+  .sceau--tourne .sceau__anneau {
+    transform-origin: 60px 60px;
+    animation: tourne 24s linear infinite;
+  }
+  @keyframes tourne {
+    to {
+      transform: rotate(1turn);
+    }
+  }
+</style>

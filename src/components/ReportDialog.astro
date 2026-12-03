@@ -1,0 +1,125 @@
+---
+// « Signaler un problème » : <dialog> ouvert par un bouton (attributs command/commandfor,
+// avec repli JS). Le formulaire fonctionne aussi sans JS (POST classique vers /api/report).
+interface Props {
+  incident?: string;
+}
+const { incident } = Astro.props;
+const prerempli = incident ? `Une page « faille temporelle » s'est affichée (incident ${incident}). Je faisais : ` : '';
+---
+
+<dialog id="signaler" class="signaler" aria-labelledby="signaler-titre">
+  <form class="signaler__form" method="post" action="/api/report" data-signaler>
+    <div class="signaler__haut">
+      <p class="label muted">(Aide) Un souci pendant la visite ?</p>
+      <button class="signaler__fermer" type="button" commandfor="signaler" command="close">
+        Fermer <span aria-hidden="true">✕</span>
+      </button>
+    </div>
+    <h2 id="signaler-titre" class="display">Signaler un problème</h2>
+    <p class="signaler__intro">
+      Décrivez ce qui s'est passé. Nous joignons seulement l'adresse de la page, l'heure et les dernières erreurs
+      techniques de votre navigateur : aucune donnée personnelle.
+    </p>
+    <div class="field">
+      <label for="signaler-message">Que s'est-il passé ?</label>
+      <textarea
+        id="signaler-message"
+        name="message"
+        required
+        minlength="5"
+        maxlength="1000"
+        rows="5"
+        aria-describedby="signaler-aide">{prerempli}</textarea>
+      <p id="signaler-aide" class="hint">Entre 5 et 1000 caractères.</p>
+    </div>
+    <input type="hidden" name="url" value={Astro.url.pathname} />
+    <input type="hidden" name="incident" value={incident ?? ''} />
+    <p class="signaler__etat" role="status" aria-live="polite" data-signaler-etat></p>
+    <div class="btn-row">
+      <button class="btn btn--solid" type="submit">Envoyer le signalement <span class="arrow" aria-hidden="true">↗</span></button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('[data-signaler]');
+  const etat = document.querySelector<HTMLElement>('[data-signaler-etat]');
+
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!form.reportValidity() || !etat) return;
+    const donnees = new FormData(form);
+    const bouton = form.querySelector<HTMLButtonElement>('button[type=submit]');
+    if (bouton) bouton.disabled = true;
+    etat.textContent = 'Envoi en cours…';
+    try {
+      const rep = await fetch('/api/report', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          message: String(donnees.get('message') ?? ''),
+          url: location.href,
+          incident: String(donnees.get('incident') ?? ''),
+          dateNavigateur: new Date().toString(),
+          sessionId: window.__musee?.sid ?? null,
+          erreurs: window.__musee?.recent() ?? [],
+        }),
+      });
+      const json = await rep.json().catch(() => ({}));
+      if (!rep.ok || !json.reference) throw new Error(json.erreur ?? `statut ${rep.status}`);
+      etat.textContent = `Merci. Votre référence : ${json.reference}. Donnez-la à l'équipe si besoin.`;
+      form.querySelector('textarea')!.value = '';
+    } catch {
+      etat.textContent = "L'envoi a échoué. Réessayez dans un instant : votre message est toujours là.";
+    } finally {
+      if (bouton) bouton.disabled = false;
+    }
+  });
+</script>
+
+<style>
+  .signaler {
+    width: min(40rem, calc(100% - 2rem));
+    max-height: calc(100svh - 2rem);
+    padding: clamp(1.25rem, 4vw, 2.5rem);
+    border: 1px solid var(--ink);
+    border-radius: 1rem;
+    background: var(--paper);
+    color: var(--ink);
+    overflow-y: auto;
+  }
+  .signaler::backdrop {
+    background: rgba(13, 13, 13, 0.6);
+  }
+  .signaler__form {
+    display: grid;
+    gap: 1.1rem;
+  }
+  .signaler__haut {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+  }
+  .signaler__fermer {
+    min-height: 2.75rem;
+    padding-inline: 0.75rem;
+    font-weight: 600;
+  }
+  .signaler h2 {
+    font-size: clamp(2.4rem, 7vw, 3.8rem);
+  }
+  .signaler__intro {
+    color: var(--ink-soft);
+  }
+  .signaler__etat:empty {
+    display: none;
+  }
+  .signaler__etat {
+    padding: 0.9rem 1rem;
+    border-left: 4px solid var(--ok);
+    background: #E3EADF;
+    font-weight: 600;
+  }
+</style>

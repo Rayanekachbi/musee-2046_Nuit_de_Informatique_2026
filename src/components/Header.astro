@@ -1,0 +1,269 @@
+---
+import Seal from './Seal.astro';
+import ComfortToggle from './ComfortToggle.astro';
+
+const chemin = Astro.url.pathname.replace(/\/+$/, '') || '/';
+const NAV = [
+  { href: '/salles', label: 'Salles' },
+  { href: '/visite-guidee', label: 'Visite guidée' },
+  { href: '/collection', label: 'Collection' },
+  { href: '/frise', label: 'Frise' },
+  { href: '/exposition', label: 'Exposition' },
+  { href: '/livre-dor', label: "Livre d'or" },
+];
+const actif = (href: string) => chemin === href || chemin.startsWith(href + '/') || (href === '/salles' && chemin.startsWith('/oeuvres'));
+---
+
+<header class="entete">
+  <a class="marque" href="/">
+    <Seal taille="2.6rem" />
+    <span class="marque__nom display">Musée 2046</span>
+    <span class="sr-only">, retour à l'accueil</span>
+  </a>
+
+  <nav class="nav" aria-label="Navigation principale">
+    <ul role="list">
+      {
+        NAV.map((l) => (
+          <li>
+            <a href={l.href} aria-current={actif(l.href) ? 'page' : undefined}>
+              {l.label}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </nav>
+
+  <div class="outils">
+    <p class="souvenirs label" title="Un clin d'œil : votre mémoire du futur s'efface au fil de la visite">
+      <span class="souvenirs__point" aria-hidden="true"></span>
+      Souvenirs restants : <span class="tabular" data-souvenirs>97</span>&nbsp;%
+    </p>
+    <ComfortToggle />
+    <button class="menu-btn" type="button" commandfor="menu-mobile" command="show-modal" aria-haspopup="dialog">
+      Menu <span aria-hidden="true">+</span>
+    </button>
+  </div>
+
+  <dialog id="menu-mobile" class="menu dark" aria-labelledby="menu-titre">
+    <div class="menu__haut">
+      <p id="menu-titre" class="label">(Menu) Musée 2046</p>
+      <button class="btn" type="button" commandfor="menu-mobile" command="close">
+        Fermer <span aria-hidden="true">✕</span>
+      </button>
+    </div>
+    <nav aria-label="Navigation mobile">
+      <ol class="menu__liste" role="list">
+        {
+          NAV.map((l, i) => (
+            <li>
+              <a href={l.href} aria-current={actif(l.href) ? 'page' : undefined}>
+                <span class="label">0{i + 1}</span>
+                <span class="display">{l.label}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ol>
+    </nav>
+    <div class="menu__bas">
+      <p class="label">Souvenirs restants : <span class="tabular" data-souvenirs>97</span>&nbsp;%</p>
+      <a href="/salle-des-machines">Salle des machines</a>
+      <a href="/accessibilite">Accessibilité</a>
+    </div>
+  </dialog>
+</header>
+
+<script>
+  // Souvenirs restants : -1 % toutes les 2 minutes de session, jamais sous 12 %
+  const cibles = document.querySelectorAll<HTMLElement>('[data-souvenirs]');
+  let debut = Date.now();
+  try {
+    const s = sessionStorage.getItem('musee-debut');
+    if (s) debut = Number(s);
+    else sessionStorage.setItem('musee-debut', String(debut));
+  } catch {
+    /* sans stockage : on compte depuis le chargement de la page */
+  }
+  const maj = () => {
+    const pct = String(Math.max(12, 97 - Math.floor((Date.now() - debut) / 120000)));
+    cibles.forEach((c) => (c.textContent = pct));
+  };
+  let minuteur = 0;
+  const lancer = () => {
+    maj();
+    clearInterval(minuteur);
+    minuteur = window.setInterval(maj, 30000);
+  };
+  // Minuteur en pause quand l'onglet est caché
+  document.addEventListener('visibilitychange', () => (document.hidden ? clearInterval(minuteur) : lancer()));
+  lancer();
+
+  // Fermer le menu quand on choisit un lien (utile pour les ancres)
+  const menu = document.getElementById('menu-mobile') as HTMLDialogElement | null;
+  menu?.addEventListener('click', (e) => {
+    if ((e.target as HTMLElement).closest('a')) menu.close();
+  });
+</script>
+
+<style>
+  .entete {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    gap: clamp(1rem, 2vw, 2rem);
+    min-height: var(--header-h);
+    padding-inline: var(--space);
+    background: var(--paper);
+    border-bottom: 1px solid var(--line);
+  }
+  .marque {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.7rem;
+    margin-right: auto;
+    text-decoration: none;
+    min-height: 2.75rem;
+  }
+  .marque__nom {
+    font-size: 1.55rem;
+    line-height: 1;
+    padding-top: 0.08em;
+  }
+  .nav ul {
+    display: flex;
+    gap: clamp(0.8rem, 1.5vw, 1.7rem);
+  }
+  .nav a {
+    position: relative;
+    display: inline-block;
+    padding-block: 0.7rem;
+    font-size: 0.92rem;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .nav a::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0.45rem;
+    height: 1.5px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+    transition: transform 0.35s var(--ease);
+  }
+  .nav a:hover::after,
+  .nav a[aria-current='page']::after {
+    transform: scaleX(1);
+  }
+  .outils {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .souvenirs {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    color: var(--ink-soft);
+    white-space: nowrap;
+  }
+  .souvenirs__point {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: pouls 2.4s ease-in-out infinite;
+  }
+  @keyframes pouls {
+    50% {
+      opacity: 0.25;
+    }
+  }
+  .menu-btn {
+    display: none;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2.75rem;
+    padding: 0.4rem 1.1rem;
+    border: 1px solid var(--ink);
+    border-radius: var(--pill);
+    font-weight: 600;
+    font-size: 0.9rem;
+  }
+  @media (max-width: 75rem) {
+    .nav {
+      display: none;
+    }
+    .menu-btn {
+      display: inline-flex;
+    }
+  }
+  @media (max-width: 52rem) {
+    .souvenirs {
+      display: none;
+    }
+  }
+  @media (max-width: 26rem) {
+    .marque__nom {
+      font-size: 1.25rem;
+    }
+  }
+
+  /* Menu plein écran */
+  .menu {
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    padding: var(--space);
+    border: 0;
+    overflow-y: auto;
+  }
+  .menu[open] {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+  }
+  .menu::backdrop {
+    background: var(--ink);
+  }
+  .menu__haut {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+  }
+  .menu__liste a {
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+    padding-block: 0.35rem;
+    border-bottom: 1px solid var(--rule);
+    text-decoration: none;
+  }
+  .menu__liste .display {
+    font-size: clamp(2.6rem, 11vw, 5.5rem);
+    line-height: 1;
+  }
+  .menu__liste a[aria-current='page'] .display {
+    color: var(--accent);
+  }
+  .menu__bas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem 2rem;
+    margin-top: auto;
+  }
+  .menu__bas a {
+    min-height: 2.75rem;
+    display: inline-flex;
+    align-items: center;
+  }
+</style>

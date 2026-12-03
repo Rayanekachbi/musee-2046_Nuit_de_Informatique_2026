@@ -1,0 +1,66 @@
+---
+import '../styles/tokens.css';
+import '../styles/fonts.css';
+import '../styles/global.css';
+import antonWoff2 from '../../node_modules/@fontsource/anton/files/anton-latin-400-normal.woff2?url';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import ReportDialog from '../components/ReportDialog.astro';
+import ClientLogger from '../components/ClientLogger.astro';
+import { SITE } from '../config';
+
+interface Props {
+  titre: string;
+  description?: string;
+  /** Code incident (page 500) : pré-remplit le signalement */
+  incident?: string;
+  noindex?: boolean;
+}
+
+const { titre, description = SITE.description, incident, noindex = false } = Astro.props;
+const titreComplet = titre === SITE.nom ? `${SITE.nom} — souvenirs du futur, 2006 → 2046` : `${titre} — ${SITE.nom}`;
+---
+
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{titreComplet}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#EFECE6" />
+    {noindex && <meta name="robots" content="noindex" />}
+    <meta property="og:title" content={titreComplet} />
+    <meta property="og:description" content={description} />
+    <meta property="og:locale" content="fr_FR" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href={antonWoff2} as="font" type="font/woff2" crossorigin />
+    <!-- Mode Confort appliqué avant l'affichage : aucun flash -->
+    <script is:inline>try{localStorage.getItem('musee-confort')==='1'&&document.documentElement.classList.add('confort')}catch(e){}</script>
+    <ClientLogger />
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip" href="#contenu">Aller au contenu</a>
+    <Header />
+    <main id="contenu" tabindex="-1">
+      <slot />
+    </main>
+    <Footer />
+    <ReportDialog incident={incident} />
+    <script>
+      // Repli pour les navigateurs sans attributs command/commandfor sur les boutons
+      if (!('command' in HTMLButtonElement.prototype)) {
+        document.addEventListener('click', (e) => {
+          const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[commandfor]');
+          if (!b) return;
+          const d = document.getElementById(b.getAttribute('commandfor') ?? '') as HTMLDialogElement | null;
+          const c = b.getAttribute('command');
+          if (!d) return;
+          if (c === 'show-modal' && !d.open) d.showModal();
+          else if (c === 'close') d.close();
+        });
+      }
+    </script>
+  </body>
+</html>

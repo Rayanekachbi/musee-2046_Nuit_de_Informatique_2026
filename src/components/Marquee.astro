@@ -1,0 +1,45 @@
+---
+// Bandeau défilant décoratif (animation CSS, s'arrête au survol)
+interface Props {
+  texte?: string;
+}
+const { texte = 'Souvenirs du futur — 2006 → 2046 — Entrée libre — ' } = Astro.props;
+const repetitions = [0, 1, 2];
+---
+
+<div class="marquee dark" aria-hidden="true">
+  <div class="marquee__piste">
+    <span class="marquee__groupe display">{repetitions.map(() => <span>{texte}</span>)}</span>
+    <span class="marquee__groupe display">{repetitions.map(() => <span>{texte}</span>)}</span>
+  </div>
+</div>
+
+<style>
+  .marquee {
+    overflow: hidden;
+    padding-block: clamp(0.8rem, 1.6vw, 1.3rem);
+    border-block: 1px solid var(--ink);
+  }
+  .marquee__piste {
+    display: flex;
+    width: max-content;
+    animation: defile 38s linear infinite;
+  }
+  .marquee:hover .marquee__piste {
+    animation-play-state: paused;
+  }
+  .marquee__groupe {
+    display: flex;
+    flex: none;
+    font-size: clamp(2.2rem, 6vw, 5.5rem);
+    white-space: pre;
+  }
+  .marquee__groupe span:nth-child(2) {
+    color: var(--accent);
+  }
+  @keyframes defile {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+</style>

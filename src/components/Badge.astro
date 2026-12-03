@@ -1,0 +1,16 @@
+---
+// Statut d'une œuvre, exprimé en texte (pas seulement par la couleur)
+interface Props {
+  statut: 'archive' | 'futur';
+  court?: boolean;
+}
+const { statut, court = false } = Astro.props;
+---
+
+{
+  statut === 'archive' ? (
+    <span class="badge badge--archive">Archive{!court && ' · réel'}</span>
+  ) : (
+    <span class="badge badge--futur">Souvenir du futur{!court && ' · fiction'}</span>
+  )
+}

@@ -1,0 +1,71 @@
+---
+// Mode Confort : texte +15 %, interligne 1.8, animations coupées, contraste renforcé, liens soulignés
+---
+
+<button class="confort-btn" type="button" aria-pressed="false" data-confort>
+  <span class="confort-btn__aa" aria-hidden="true">Aa</span>
+  <span class="confort-btn__txt">Mode Confort</span>
+</button>
+
+<script>
+  const racine = document.documentElement;
+  document.querySelectorAll<HTMLButtonElement>('[data-confort]').forEach((btn) => {
+    const sync = () => btn.setAttribute('aria-pressed', String(racine.classList.contains('confort')));
+    sync();
+    btn.addEventListener('click', () => {
+      const actif = racine.classList.toggle('confort');
+      try {
+        localStorage.setItem('musee-confort', actif ? '1' : '0');
+      } catch {
+        /* stockage indisponible : le mode reste actif pour cette page */
+      }
+      document.querySelectorAll('[data-confort]').forEach((b) => b.setAttribute('aria-pressed', String(actif)));
+      sync();
+    });
+  });
+</script>
+
+<style>
+  .confort-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0.35rem 0.9rem 0.35rem 0.4rem;
+    border: 1px solid var(--rule);
+    border-radius: var(--pill);
+    font-size: 0.85rem;
+    font-weight: 500;
+  }
+  .confort-btn__aa {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background: var(--paper-2);
+    color: var(--ink);
+    font-family: var(--f-accent);
+    font-style: italic;
+    font-size: 1.1rem;
+  }
+  .confort-btn[aria-pressed='true'] {
+    border-color: var(--fg);
+  }
+  .confort-btn[aria-pressed='true'] .confort-btn__aa {
+    background: var(--accent);
+  }
+  @media (max-width: 40rem) {
+    .confort-btn {
+      padding-right: 0.4rem;
+    }
+    .confort-btn__txt {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+</style>

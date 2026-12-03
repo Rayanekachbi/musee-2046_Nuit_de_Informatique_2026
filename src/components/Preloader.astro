@@ -1,0 +1,57 @@
+---
+// Compteur de chargement 0 → 100 %, une seule fois par session, jamais bloquant.
+// Caché par défaut : sans JS, il n'apparaît pas du tout.
+---
+
+<div class="preloader" data-preloader hidden aria-hidden="true">
+  <p class="preloader__label label">Chargement des souvenirs…</p>
+  <p class="preloader__compte display"><span data-pct>0</span><span class="preloader__pct">%</span></p>
+</div>
+<script is:inline>
+  (function () {
+    var p = document.querySelector('[data-preloader]'), d = document.documentElement, jouer = true;
+    if (!p) return;
+    try { jouer = !sessionStorage.getItem('musee-pre'); sessionStorage.setItem('musee-pre', '1'); } catch (e) {}
+    if (!jouer || d.classList.contains('confort') || matchMedia('(prefers-reduced-motion: reduce)').matches) { p.remove(); return; }
+    p.hidden = false; d.classList.add('intro');
+    var n = p.querySelector('[data-pct]'), t0 = performance.now(), D = 650;
+    function pas(t) {
+      var k = Math.min(1, (t - t0) / D);
+      n.textContent = Math.round(100 * (1 - Math.pow(1 - k, 3)));
+      if (k < 1) return requestAnimationFrame(pas);
+      p.classList.add('fini');
+      setTimeout(function () { p.remove(); d.classList.remove('intro'); }, 620);
+    }
+    requestAnimationFrame(pas);
+  })();
+</script>
+
+<style>
+  .preloader {
+    position: fixed;
+    inset: 0;
+    z-index: 150;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 1rem;
+    padding: var(--space);
+    background: var(--ink);
+    color: var(--paper);
+    pointer-events: none;
+    transition: transform 0.55s var(--ease);
+  }
+  .preloader.fini {
+    transform: translateY(-100%);
+  }
+  .preloader__compte {
+    font-size: clamp(7rem, 32vw, 28rem);
+    line-height: 0.8;
+    font-variant-numeric: tabular-nums;
+  }
+  .preloader__pct {
+    font-size: 0.4em;
+    vertical-align: top;
+    color: var(--accent);
+  }
+</style>

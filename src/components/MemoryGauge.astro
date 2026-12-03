@@ -1,0 +1,76 @@
+---
+// Jauge mémoire : mesure honnête faite par le navigateur, toutes les 30 s, en pause onglet caché
+import { SITE } from '../config';
+---
+
+<div class="jauge" data-jauge>
+  <p class="jauge__valeur label">
+    <span aria-hidden="true">⚡</span>
+    <span data-jauge-val>mesure en cours</span> / {SITE.budgetMemoireMo} Mo
+  </p>
+  <div class="jauge__barre" aria-hidden="true"><span data-jauge-rempli></span></div>
+  <p class="jauge__note">mémoire mesurée par le navigateur · <a href="/salle-des-machines">comment ?</a></p>
+</div>
+
+<script>
+  import { mesurerMemoire } from '../lib/memoire-client';
+
+  const val = document.querySelector<HTMLElement>('[data-jauge-val]');
+  const rempli = document.querySelector<HTMLElement>('[data-jauge-rempli]');
+  let minuteur = 0;
+  let averti = false;
+
+  async function tick() {
+    const m = await mesurerMemoire();
+    if (!val || !rempli) return;
+    if (m === null) {
+      val.textContent = 'mesure disponible sous Chrome';
+      return;
+    }
+    const mo = m.octets / 1048576;
+    val.textContent = `${mo < 10 ? mo.toFixed(1).replace('.', ',') : Math.round(mo)} Mo`;
+    rempli.style.transform = `scaleX(${Math.min(1, mo / 300).toFixed(3)})`;
+    rempli.dataset.alerte = mo > 250 ? '1' : '';
+    if (mo > 250 && !averti) {
+      averti = true;
+      window.__musee?.log('warn', `Mémoire élevée côté navigateur : ${Math.round(mo)} Mo`, { mo: Math.round(mo), methode: m.methode });
+    }
+    document.dispatchEvent(new CustomEvent('musee:memoire', { detail: { mo, methode: m.methode } }));
+  }
+
+  const lancer = () => {
+    clearInterval(minuteur);
+    tick();
+    minuteur = window.setInterval(tick, 30000);
+  };
+  document.addEventListener('visibilitychange', () => (document.hidden ? clearInterval(minuteur) : lancer()));
+  // Première mesure quand le navigateur est au repos
+  if ('requestIdleCallback' in window) requestIdleCallback(lancer, { timeout: 3000 });
+  else setTimeout(lancer, 1500);
+</script>
+
+<style>
+  .jauge {
+    display: grid;
+    gap: 0.5rem;
+    max-width: 22rem;
+  }
+  .jauge__barre {
+    height: 0.4rem;
+    border-radius: var(--pill);
+    background: var(--rule);
+    overflow: hidden;
+  }
+  .jauge__barre span {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+    transition: transform 0.8s var(--ease);
+  }
+  .jauge__note {
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+</style>

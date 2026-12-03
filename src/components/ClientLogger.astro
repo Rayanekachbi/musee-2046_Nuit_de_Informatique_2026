@@ -1,0 +1,10 @@
+---
+// Journal côté navigateur (≤ 1,5 Ko, minifié à la main, chargé dans le <head>) :
+// erreurs JS, promesses rejetées, ressources manquantes, fetch en échec ou ≥ 500.
+// File plafonnée à 20 événements par page, dédoublonnée, envoyée par sendBeacon.
+// Expose window.__musee : log(niveau, message, contexte), flush(), recent() (10 dernières), sid.
+---
+
+<script is:inline>
+!function(w,d,N){var q=[],R=[],v={},n=0,T=0,f=w.fetch,U='/api/logs/client',A='addEventListener',S=Math.random().toString(36).slice(2,12);try{S=sessionStorage.msid||(sessionStorage.msid=S)}catch(e){}d.cookie='musee_sid='+S+';path=/;samesite=lax';function E(){clearTimeout(T);T=0;if(q.length){var b=new Blob([JSON.stringify(q)],{type:'application/json'});q=[];N.sendBeacon&&N.sendBeacon(U,b)||f&&f(U,{method:'POST',body:b,keepalive:!0})}}function L(l,m,c){m=String(m).slice(0,500);if(v[m]||n>19)return;v[m]=1;n++;var e={level:l,message:m,url:location.pathname,ts:new Date().toISOString(),sessionId:S,context:c};q.push(e);R.push(e);R.length>10&&R.shift();T||(T=setTimeout(E,5e3))}w[A]('error',e=>{var t=e.target;t&&t!=w&&t.tagName?L('error','Ressource absente : '+(t.src||t.href||t.tagName),{balise:t.tagName}):L('error',e.message||'Erreur JS',{stack:e.error&&e.error.stack,src:e.filename,ligne:e.lineno})},!0);w[A]('unhandledrejection',e=>{var r=e.reason||{};L('error','Promesse rejetée : '+(r.message||r),{stack:r.stack})});f&&(w.fetch=function(i){var u=String(i&&i.url||i),x=u.indexOf('/api/logs')<0;return f.apply(w,arguments).then(r=>{r.status>499&&x&&L('error','fetch '+r.status+' sur '+u,{status:r.status,requestId:r.headers.get('x-request-id')});return r},e=>{e&&e.name!='AbortError'&&x&&L('error','fetch en échec sur '+u+' : '+e.message);throw e})});d[A]('visibilitychange',()=>d.hidden&&E());w[A]('pagehide',E);w.__musee={log:L,flush:E,recent:()=>R.slice(),sid:S}}(window,document,navigator);
+</script>
