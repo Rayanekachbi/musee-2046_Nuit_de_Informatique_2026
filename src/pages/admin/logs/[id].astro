@@ -1,0 +1,247 @@
+---
+import Admin from '../../../layouts/Admin.astro';
+import Niveau from '../../../components/admin/Niveau.astro';
+import Sparkline from '../../../components/admin/Sparkline.astro';
+import { ficheLog, sparklines } from '../../../lib/journal-admin';
+import { formatParis, ilYa } from '../../../lib/time';
+
+export const prerender = false;
+
+const id = Number.parseInt(Astro.params.id ?? '', 10);
+const fiche = Number.isFinite(id) ? ficheLog(id) : null;
+if (!fiche) return new Response(null, { status: 404 });
+
+const { log: l, occ, memeRequete, memeSession, statut } = fiche;
+const spark = sparklines([l.fingerprint]).get(l.fingerprint) ?? [];
+let contexte = '';
+if (l.context) {
+  try {
+    contexte = JSON.stringify(JSON.parse(l.context), null, 2);
+  } catch {
+    contexte = l.context;
+  }
+}
+const heure = (iso: string) => new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(new Date(iso));
+
+// Étapes probables, déduites de la requête et de la couche
+function etapes(): string[] {
+  const e: string[] = [];
+  if (l.url) {
+    const page = l.url.split('?')[0];
+    e.push(l.method === 'POST' ? `Ouvrir ${page} et envoyer le formulaire (voir les longueurs de champs dans le contexte).` : `Ouvrir ${l.url}.`);
+  }
+  if (l.component === 'db') e.push('Rejouer la requête SQL du contexte sur une copie de data/musee.db et comparer avec db/schema.sql.');
+  if (l.component === 'front') e.push(`Reproduire dans le navigateur indiqué (${(l.user_agent ?? 'inconnu').slice(0, 60)}) avec la console ouverte.`);
+  if (l.component === 'externe') e.push('Tester la connectivité sortante du serveur vers le service appelé.');
+  e.push(`Constater ${l.status ? `le statut ${l.status}` : 'l’erreur'} : « ${l.message.slice(0, 120)} ».`);
+  return e;
+}
+
+const rapport = [
+  `## Incident : ${l.message}`,
+  '',
+  `- **Composant** : ${l.component} · **niveau** : ${l.level}${l.source === 'seed' ? ' (démo)' : ''}`,
+  `- **Occurrences** : ${occ.n} (première ${formatParis(occ.premier)}, dernière ${formatParis(occ.dernier)}, heure de Paris), ${occ.sessions} session(s) touchée(s)`,
+  `- **Ce log** : n° ${l.id}, ${formatParis(l.ts)}`,
+  `- **Request-id** : \`${l.request_id ?? '—'}\` · **session** : \`${l.session_id ?? '—'}\``,
+  l.method || l.url ? `- **Requête** : ${l.method ?? ''} ${l.url ?? ''} → ${l.status ?? '—'}${l.duration_ms != null ? ` en ${l.duration_ms} ms` : ''}` : null,
+  l.user_agent ? `- **Navigateur** : ${l.user_agent}` : null,
+  `- **Version** : ${l.release ?? '—'} · **empreinte** : \`${l.fingerprint}\``,
+  '',
+  '### Piste de diagnostic',
+  l.hint ?? 'Aucune piste automatique : regarder la pile et la chronologie.',
+  '',
+  memeRequete.length > 1 ? '### Chronologie (même request-id)' : null,
+  ...(memeRequete.length > 1 ? memeRequete.map((x) => `- ${heure(x.ts)} · ${x.component} · ${x.level} · ${x.message}`) : []),
+  memeRequete.length > 1 ? '' : null,
+  '### Étapes probables pour reproduire',
+  ...etapes().map((e, i) => `${i + 1}. ${e}`),
+  '',
+  l.stack ? '### Pile d’appels' : null,
+  l.stack ? '```\n' + l.stack + '\n```' : null,
+  contexte ? '### Contexte' : null,
+  contexte ? '```json\n' + contexte + '\n```' : null,
+]
+  .filter((x) => x !== null)
+  .join('\n');
+const retour = `/admin/logs/${l.id}`;
+---
+
+<Admin titre={`Log n° ${l.id}`}>
+  <nav class="a-muet fil" aria-label="Fil d'Ariane"><a href="/admin/logs">← Journal</a> · <a href="/admin/problemes">Problèmes</a></nav>
+
+  <header class="fiche-tete">
+    <div class="fiche-tete__meta">
+      <Niveau niveau={l.level} demo={l.source === 'seed'} />
+      <span class="composant">{l.component}</span>
+      <span class="a-muet tabular">{formatParis(l.ts)} · {ilYa(l.ts)}</span>
+      <span class={`statut statut--${statut.status}`}>{statut.status}</span>
+    </div>
+    <h1 class="fiche-message">{l.message}</h1>
+  </header>
+
+  <div class="a-piste">
+    <p class="a-label">Piste de diagnostic</p>
+    <p>{l.hint ?? 'Aucune piste automatique pour ce motif : regarder la pile d’appels et la chronologie corrélée ci-dessous.'}</p>
+  </div>
+
+  <div class="a-cartes">
+    <div class="a-carte">
+      <span class="a-label">Occurrences (même empreinte)</span>
+      <span class="valeur">{occ.n}</span>
+      <a class="a-muet" href={`/admin/logs?periode=7j&fp=${l.fingerprint}`}>voir toutes →</a>
+    </div>
+    <div class="a-carte">
+      <span class="a-label">Première · dernière fois</span>
+      <span class="valeur petit tabular">{formatParis(occ.premier)}</span>
+      <span class="a-muet tabular">→ {formatParis(occ.dernier)}</span>
+    </div>
+    <div class="a-carte">
+      <span class="a-label">Sessions touchées</span>
+      <span class="valeur">{occ.sessions}</span>
+    </div>
+    <div class="a-carte">
+      <span class="a-label">7 derniers jours</span>
+      <Sparkline valeurs={spark} />
+    </div>
+  </div>
+
+  <section class="a-section" aria-labelledby="chrono">
+    <h2 id="chrono">Chronologie corrélée</h2>
+    {
+      memeRequete.length > 0 ? (
+        <>
+          <p class="a-muet">Même request-id <code>{l.request_id}</code> : toutes les couches traversées par cette requête.</p>
+          <ol class="a-chrono" role="list">
+            {memeRequete.map((x) => (
+              <li class={x.id === l.id ? 'courant' : undefined}>
+                <span class="tabular">{heure(x.ts)}</span>
+                <span><Niveau niveau={x.level} /></span>
+                <span>{x.component}</span>
+                <a href={`/admin/logs/${x.id}`}>{x.message}</a>
+              </li>
+            ))}
+          </ol>
+        </>
+      ) : (
+        <p class="a-muet">Pas de request-id (log navigateur ou tâche de fond).</p>
+      )
+    }
+    {
+      memeSession.length > 0 && (
+        <>
+          <p class="a-muet">Même session <code>{l.session_id}</code>, à ± 5 minutes :</p>
+          <ol class="a-chrono" role="list">
+            {memeSession.map((x) => (
+              <li>
+                <span class="tabular">{heure(x.ts)}</span>
+                <span><Niveau niveau={x.level} /></span>
+                <span>{x.component}</span>
+                <a href={`/admin/logs/${x.id}`}>{x.message}</a>
+              </li>
+            ))}
+          </ol>
+        </>
+      )
+    }
+  </section>
+
+  <div class="a-grille-2">
+    <section class="a-section" aria-labelledby="requete">
+      <h2 id="requete">Requête</h2>
+      <dl class="a-dl">
+        <dt>Méthode</dt><dd>{l.method ?? '—'}</dd>
+        <dt>URL</dt><dd>{l.url ?? '—'}</dd>
+        <dt>Statut</dt><dd>{l.status ?? '—'}</dd>
+        <dt>Durée</dt><dd>{l.duration_ms != null ? `${l.duration_ms} ms` : '—'}</dd>
+        <dt>Navigateur</dt><dd>{l.user_agent ?? '—'}</dd>
+        <dt>IP (hachée)</dt><dd><code>{l.ip_hash ?? '—'}</code></dd>
+        <dt>Request-id</dt><dd><code>{l.request_id ?? '—'}</code></dd>
+        <dt>Session</dt><dd>{l.session_id ? <a href={`/admin/logs?periode=7j&sid=${l.session_id}`}><code>{l.session_id}</code></a> : '—'}</dd>
+        <dt>Version</dt><dd>{l.release ?? '—'}</dd>
+        <dt>Source</dt><dd>{l.source}</dd>
+      </dl>
+    </section>
+
+    <section class="a-section" aria-labelledby="statut-titre">
+      <h2 id="statut-titre">Statut du problème</h2>
+      <form method="post" action="/api/admin/issue" class="statut-form">
+        <input type="hidden" name="fingerprint" value={l.fingerprint} />
+        <input type="hidden" name="retour" value={retour} />
+        <label class="a-champ">Statut
+          <select name="status">
+            {['ouvert', 'transmis', 'resolu', 'ignore'].map((s) => <option value={s} selected={statut.status === s}>{s}</option>)}
+          </select>
+        </label>
+        <label class="a-champ">Note (pour l'équipe)
+          <textarea name="note" maxlength="500">{statut.note ?? ''}</textarea>
+        </label>
+        <button class="a-btn a-btn--plein" type="submit">Enregistrer</button>
+        {statut.updated_at && <p class="a-muet">Mis à jour {ilYa(statut.updated_at)}.</p>}
+      </form>
+    </section>
+  </div>
+
+  <section class="a-section" aria-labelledby="rapport-titre">
+    <h2 id="rapport-titre">Rapport pour les devs</h2>
+    <div class="a-pilules">
+      <button class="a-btn a-btn--plein" type="button" data-copier="#rapport">Copier le rapport pour les devs</button>
+      {l.request_id && <button class="a-btn" type="button" data-copier="#rid">Copier le request-id</button>}
+    </div>
+    <pre class="a-pre" id="rapport">{rapport}</pre>
+    {l.request_id && <span id="rid" hidden>{l.request_id}</span>}
+  </section>
+
+  {
+    l.stack && (
+      <section class="a-section" aria-labelledby="pile">
+        <h2 id="pile">Pile d'appels</h2>
+        <pre class="a-pre">{l.stack}</pre>
+      </section>
+    )
+  }
+  {
+    contexte && (
+      <section class="a-section" aria-labelledby="ctx">
+        <h2 id="ctx">Contexte (JSON)</h2>
+        <pre class="a-pre">{contexte}</pre>
+      </section>
+    )
+  }
+</Admin>
+
+<style>
+  .fil a {
+    text-decoration: none;
+  }
+  .fiche-tete {
+    display: grid;
+    gap: 0.8rem;
+  }
+  .fiche-tete__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem 1rem;
+    align-items: center;
+  }
+  .composant {
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+  .fiche-message {
+    font-size: clamp(1.3rem, 2.4vw, 2rem);
+    font-weight: 600;
+    line-height: 1.25;
+    max-width: 70ch;
+    overflow-wrap: anywhere;
+  }
+  .statut-form {
+    display: grid;
+    gap: 0.8rem;
+    max-width: 30rem;
+  }
+  code {
+    font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+    font-size: 0.85em;
+  }
+</style>

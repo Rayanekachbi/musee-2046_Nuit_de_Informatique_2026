@@ -1,0 +1,205 @@
+---
+import Admin from '../../../layouts/Admin.astro';
+import Niveau from '../../../components/admin/Niveau.astro';
+import { all, get } from '../../../lib/db';
+import { composantsConnus, lireFiltres, NIVEAUX, PERIODES, type LogLigne } from '../../../lib/journal-admin';
+import { formatParis, versSaisieParis } from '../../../lib/time';
+
+export const prerender = false;
+
+const sp = Astro.url.searchParams;
+const { filtres, where, args } = lireFiltres(sp);
+const PAR_PAGE = 50;
+const total = get<{ n: number }>('admin.journal.total', `SELECT COUNT(*) AS n FROM logs WHERE ${where}`, args)?.n ?? 0;
+const pages = Math.max(1, Math.ceil(total / PAR_PAGE));
+const page = Math.min(pages, Math.max(1, Number.parseInt(sp.get('page') ?? '1', 10) || 1));
+type Ligne = Pick<LogLigne, 'id' | 'ts' | 'level' | 'component' | 'source' | 'message' | 'status' | 'duration_ms' | 'request_id'>;
+const lignes = all<Ligne>(
+  'admin.journal.page',
+  `SELECT id, ts, level, component, source, message, status, duration_ms, request_id FROM logs WHERE ${where} ORDER BY ts DESC, id DESC LIMIT ? OFFSET ?`,
+  [...args, PAR_PAGE, (page - 1) * PAR_PAGE],
+);
+const composants = composantsConnus();
+
+// Lien qui conserve les filtres courants
+const avec = (modifs: Record<string, string | number>) => {
+  const q = new URLSearchParams(sp);
+  for (const [k, v] of Object.entries(modifs)) q.set(k, String(v));
+  return `?${q.toString()}`;
+};
+const sansEmpreinte = (() => {
+  const q = new URLSearchParams(sp);
+  q.delete('fp');
+  q.delete('page');
+  return `?${q.toString()}`;
+})();
+const qsExport = (format: string) => {
+  const q = new URLSearchParams(sp);
+  q.delete('page');
+  q.set('format', format);
+  return `/api/admin/export?${q.toString()}`;
+};
+---
+
+<Admin titre="Journal">
+  <div>
+    <p class="a-label">(Journal) {total} entrée{total > 1 ? 's' : ''} · {filtres.periode.libelle}</p>
+    <h1 class="a-titre">Journal</h1>
+  </div>
+
+  <form class="a-filtres" method="get" aria-label="Filtres du journal">
+    <label class="a-champ">Période
+      <select name="periode">
+        {PERIODES.map((p) => <option value={p.cle} selected={filtres.periode.cle === p.cle}>{p.label}</option>)}
+        <option value="libre" selected={filtres.periode.cle === 'libre'}>Date libre →</option>
+      </select>
+    </label>
+    <label class="a-champ">Depuis (date libre)
+      <input type="datetime-local" name="du" value={filtres.periode.du || versSaisieParis(filtres.periode.depuis)} />
+    </label>
+    <label class="a-champ">Niveau minimum
+      <select name="niveau">
+        <option value="">Tous</option>
+        {NIVEAUX.map((n) => <option value={n} selected={filtres.niveau === n}>{n}</option>)}
+      </select>
+    </label>
+    <label class="a-champ">Composant
+      <select name="composant">
+        <option value="">Tous</option>
+        <option value="api" selected={filtres.composant === 'api'}>api:* (toutes les API)</option>
+        {composants.map((c) => <option value={c} selected={filtres.composant === c}>{c}</option>)}
+      </select>
+    </label>
+    <label class="a-champ">Source
+      <select name="source">
+        <option value="">Toutes</option>
+        <option value="sans-demo" selected={filtres.source === 'sans-demo'}>Cacher la démo (seed)</option>
+        <option value="server" selected={filtres.source === 'server'}>Serveur</option>
+        <option value="browser" selected={filtres.source === 'browser'}>Navigateur</option>
+        <option value="seed" selected={filtres.source === 'seed'}>Démo uniquement</option>
+      </select>
+    </label>
+    <label class="a-champ">Texte
+      <input type="search" name="q" value={filtres.q} placeholder="SQLITE, /livre-dor, REF-…" />
+    </label>
+    <label class="a-champ">Request-id
+      <input type="text" name="rid" value={filtres.rid} placeholder="début suffit" size="12" />
+    </label>
+    <label class="a-champ">Session
+      <input type="text" name="sid" value={filtres.sid} size="12" />
+    </label>
+    {filtres.fp && <input type="hidden" name="fp" value={filtres.fp} />}
+    <button class="a-btn a-btn--plein" type="submit">Filtrer</button>
+    <a class="a-btn" href="/admin/logs">Réinitialiser</a>
+  </form>
+
+  <div class="barre-outils">
+    <label class="auto">
+      <input type="checkbox" data-auto /> Rafraîchir toutes les 10 s
+    </label>
+    {filtres.fp && <span class="a-muet">Filtré sur une empreinte de problème · <a href={sansEmpreinte}>retirer</a></span>}
+    <span class="exports">
+      Exporter le filtre :
+      <a class="a-btn" href={qsExport('csv')}>CSV</a>
+      <a class="a-btn" href={qsExport('json')}>JSON</a>
+    </span>
+  </div>
+
+  {
+    lignes.length === 0 ? (
+      <p class="a-muet">Aucune entrée pour ces filtres. Élargissez la période, ou lancez <code>npm run seed:logs</code> pour la démo.</p>
+    ) : (
+      <div class="a-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Date et heure (Paris)</th>
+              <th scope="col">Niveau</th>
+              <th scope="col">Composant</th>
+              <th scope="col">Message</th>
+              <th scope="col" class="num">Statut</th>
+              <th scope="col" class="num">Durée</th>
+            </tr>
+          </thead>
+          <tbody>
+            {lignes.map((l) => (
+              <tr>
+                <td class="nowrap tabular">{formatParis(l.ts)}</td>
+                <td class="nowrap"><Niveau niveau={l.level} demo={l.source === 'seed'} /></td>
+                <td class="nowrap">{l.component}</td>
+                <td class="msg"><a href={`/admin/logs/${l.id}`}>{l.message}</a></td>
+                <td class="num">{l.status ?? ''}</td>
+                <td class="num nowrap">{l.duration_ms != null ? `${l.duration_ms} ms` : ''}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )
+  }
+
+  {
+    pages > 1 && (
+      <nav class="a-pagination" aria-label="Pages du journal">
+        {page > 1 && <a class="a-btn" href={avec({ page: page - 1 })}>← Plus récents</a>}
+        <span class="a-muet tabular">Page {page} / {pages}</span>
+        {page < pages && <a class="a-btn" href={avec({ page: page + 1 })}>Plus anciens →</a>}
+      </nav>
+    )
+  }
+</Admin>
+
+<script>
+  // Rafraîchissement automatique (mémorisé), en pause quand l'onglet est caché
+  const caseAuto = document.querySelector<HTMLInputElement>('[data-auto]');
+  if (caseAuto) {
+    let minuteur = 0;
+    try {
+      caseAuto.checked = localStorage.getItem('musee-admin-auto') === '1';
+    } catch {
+      /* pas de stockage */
+    }
+    const planifier = () => {
+      clearTimeout(minuteur);
+      if (caseAuto.checked && !document.hidden) minuteur = window.setTimeout(() => location.reload(), 10000);
+    };
+    caseAuto.addEventListener('change', () => {
+      try {
+        localStorage.setItem('musee-admin-auto', caseAuto.checked ? '1' : '0');
+      } catch {
+        /* pas de stockage */
+      }
+      planifier();
+    });
+    document.addEventListener('visibilitychange', planifier);
+    planifier();
+  }
+</script>
+
+<style>
+  .barre-outils {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.8rem 1.5rem;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .auto {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.5rem;
+  }
+  .auto input {
+    width: 1.2rem;
+    height: 1.2rem;
+    accent-color: var(--accent);
+  }
+  .exports {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+    color: var(--a-muet);
+  }
+</style>
