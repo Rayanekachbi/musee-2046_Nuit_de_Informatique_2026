@@ -1,0 +1,147 @@
+---
+import Base from '../layouts/Base.astro';
+import { EQUIPE } from '../config';
+
+const ETAPES = [
+  {
+    titre: 'Clarifier le sujet',
+    texte:
+      "Le sujet demandait un musée des réussites de l'humanité entre 2006 et 2046, ouvert à toutes et tous. Nous avons d'abord listé ce qui était réel et vérifiable, puis ce qui relevait du souvenir du futur, pour ne jamais mélanger les deux sans le dire.",
+  },
+  {
+    titre: 'Concept & direction',
+    texte:
+      "Notre fil rouge : des souvenirs qui s'effacent. Le titre qui pâlit, la jauge « souvenirs restants », la netteté des artefacts que les visiteurs peuvent raviver. La direction artistique mise sur une typographie énorme, un papier clair, une encre noire et une seule couleur d'accent.",
+  },
+  {
+    titre: 'Design & expérience',
+    texte:
+      "Six salles, une frise, une visite guidée avec Ada, une exposition qui change toutes les six heures. Chaque fonctionnalité devait marcher au clavier, sans animation si on le souhaite, et rester lisible par un lecteur d'écran.",
+  },
+  {
+    titre: 'Développement',
+    texte:
+      "Un site statique généré par Astro, sans framework côté navigateur, quelques pages rendues par un serveur Express et une base SQLite. Les erreurs de toutes les couches sont journalisées et consultables par l'administration, et la mémoire est surveillée en continu.",
+  },
+];
+
+const SOURCES = [
+  'Encyclopédies généralistes en ligne (articles en français et en anglais) pour le contexte des découvertes.',
+  "Fondation Nobel : annonces officielles des prix de médecine 2012 et 2023, de chimie 2020 et 2024, de physique 2017.",
+  "NASA, JPL, ESA et Agence spatiale canadienne : communiqués sur Curiosity, Rosetta et Philae, James Webb et DART.",
+  "Collaborations LIGO et Virgo, Event Horizon Telescope, laboratoire Lawrence Livermore : annonces de leurs résultats.",
+  "Agence internationale pour les énergies renouvelables (IRENA) : rapports sur le coût des énergies renouvelables.",
+  "Nations unies : texte de l'Accord de Paris et évaluation scientifique de la couche d'ozone de janvier 2023.",
+  'Revues Science et Nature : publications sur CRISPR-Cas9 et sur le pont numérique cerveau–moelle épinière.',
+  "W3C (WCAG 2.0), ISRG (Let's Encrypt), Fondation Raspberry Pi, Safaricom (M-Pesa) : pages et communiqués officiels.",
+  "Galaxy Zoo, université de Washington (Foldit), université de Portsmouth et NREL : présentations de leurs travaux.",
+];
+---
+
+<Base titre="À propos" description="Le concept du Musée 2046, l'équipe, et comment nous l'avons construit en une nuit.">
+  <header class="page-tete wrap">
+    <p class="label">(À propos) Un musée né en une nuit</p>
+    <h1 class="display">À propos</h1>
+    <p class="lead">
+      Un prompt tapé au hasard, un voyage éclair en 2046, et une nuit pour tout noter avant que les souvenirs
+      s'effacent.
+    </p>
+  </header>
+
+  <section class="wrap bloc" aria-labelledby="concept">
+    <h2 id="concept" class="label">(01) Le concept</h2>
+    <div class="prose">
+      <p>
+        Le Musée 2046 rassemble quarante ans de réussites humaines, de 2006 à 2046 : inventions, découvertes,
+        aventures collectives et hasards heureux. Une partie des œuvres est réelle et vérifiée : ce sont les
+        <strong>archives</strong>. L'autre partie est un <strong>souvenir du futur</strong> : une fiction optimiste,
+        clairement signalée, qui décrit ce qui pourrait arriver si l'on continue.
+      </p>
+      <p>
+        Chaque œuvre est illustrée par un artefact génératif : un dessin calculé à partir de son nom, sans aucune image
+        à télécharger. Plus les visiteurs le ravivent, plus il devient net.
+      </p>
+    </div>
+  </section>
+
+  <section class="wrap bloc" aria-labelledby="equipe">
+    <h2 id="equipe" class="label">(02) L'équipe</h2>
+    <div class="prose">
+      <p>
+        Équipe <strong>{EQUIPE.nom}</strong>, {EQUIPE.ecole}, pour la 20e édition de la Nuit de l'Info.
+      </p>
+      <ul>
+        {EQUIPE.membres.map((m) => <li>{m}</li>)}
+      </ul>
+    </div>
+  </section>
+
+  <section class="wrap bloc" aria-labelledby="nuit">
+    <h2 id="nuit" class="label">(03) Comment nous avons construit le musée en une nuit</h2>
+    <ol class="etapes" role="list">
+      {
+        ETAPES.map((e, i) => (
+          <li>
+            <p class="etapes__num display outline" aria-hidden="true">0{i + 1}</p>
+            <h3 class="display">
+              <span class="sr-only">Étape {i + 1} : </span>
+              {e.titre}
+            </h3>
+            <p>{e.texte}</p>
+          </li>
+        ))
+      }
+    </ol>
+  </section>
+
+  <section class="wrap bloc" aria-labelledby="sources">
+    <h2 id="sources" class="label">(04) Sources des œuvres réelles</h2>
+    <div class="prose">
+      <p>
+        Les cartels des archives ne contiennent que des faits vérifiés : dates, lieux, noms et chiffres viennent des
+        sources ci-dessous. Les souvenirs du futur sont des fictions, signalées comme telles sur chaque page.
+      </p>
+      <ul>
+        {SOURCES.map((s) => <li>{s}</li>)}
+      </ul>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .bloc {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    gap: 1.5rem clamp(1rem, 3vw, 3rem);
+    padding-block: clamp(2.5rem, 5vw, 4rem);
+    border-top: 1px solid var(--line);
+  }
+  .bloc:last-child {
+    padding-bottom: clamp(4rem, 9vw, 8rem);
+  }
+  .etapes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2.5rem 2rem;
+  }
+  .etapes li {
+    display: grid;
+    gap: 0.7rem;
+    align-content: start;
+  }
+  .etapes__num {
+    font-size: clamp(3.5rem, 7vw, 6rem);
+  }
+  .etapes h3 {
+    font-size: clamp(1.8rem, 3vw, 2.6rem);
+  }
+  .etapes li > p:last-child {
+    max-width: 48ch;
+  }
+  @media (max-width: 56rem) {
+    .bloc,
+    .etapes {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

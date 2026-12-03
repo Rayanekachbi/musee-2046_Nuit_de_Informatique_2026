@@ -49,18 +49,8 @@ const titreComplet = titre === SITE.nom ? `${SITE.nom} — souvenirs du futur, 2
     <Footer />
     <ReportDialog incident={incident} />
     <script>
-      // Repli pour les navigateurs sans attributs command/commandfor sur les boutons
-      if (!('command' in HTMLButtonElement.prototype)) {
-        document.addEventListener('click', (e) => {
-          const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[commandfor]');
-          if (!b) return;
-          const d = document.getElementById(b.getAttribute('commandfor') ?? '') as HTMLDialogElement | null;
-          const c = b.getAttribute('command');
-          if (!d) return;
-          if (c === 'show-modal' && !d.open) d.showModal();
-          else if (c === 'close') d.close();
-        });
-      }
+      // Un seul module commun, mis en cache entre les pages
+      import '../scripts/socle';
     </script>
   </body>
 </html>

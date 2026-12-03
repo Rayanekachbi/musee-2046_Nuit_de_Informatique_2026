@@ -1,0 +1,50 @@
+---
+// Carte d'œuvre : artefact, année, titre, statut, compteur « ravivé N fois » (ajouté après rendu).
+// La vignette est décorative : le titre qui la suit porte déjà l'information (pas de doublon au lecteur d'écran).
+import Artefact from './Artefact.astro';
+import Badge from './Badge.astro';
+import type { Oeuvre } from '../lib/oeuvres';
+import type { ArtSize } from '../lib/artefact';
+
+interface Props {
+  oeuvre: Oeuvre;
+  taille?: ArtSize;
+  niveau?: 2 | 3;
+}
+const { oeuvre, taille = 'm', niveau = 3 } = Astro.props;
+const { titre, annee, statut, salle, sousTitre } = oeuvre.data;
+const Titre = niveau === 2 ? 'h2' : 'h3';
+---
+
+<article class="carte nettete" data-slug={oeuvre.id} data-statut={statut}>
+  <div class="carte__art">
+    <Artefact graine={oeuvre.id} motif={salle} futur={statut === 'futur'} taille={taille} vt={`art-${oeuvre.id}`} />
+  </div>
+  <p class="carte__annee display">{annee}</p>
+  <Titre class="carte__titre"><a class="carte__lien" href={`/oeuvres/${oeuvre.id}`}>{titre}</a></Titre>
+  {taille !== 's' && <p class="carte__sous">{sousTitre}</p>}
+  <p class="carte__meta"><Badge statut={statut} court /></p>
+</article>
+
+<script>
+  import { chargerSouvenirs } from '../lib/souvenirs-client';
+  import { nettete } from '../lib/nettete';
+
+  // Un seul fetch JSON pour tous les compteurs de la page (cache HTTP 30 s)
+  const cartes = document.querySelectorAll<HTMLElement>('.carte[data-slug]');
+  if (cartes.length) {
+    chargerSouvenirs().then((compteurs) => {
+      if (!compteurs) return;
+      cartes.forEach((c) => {
+        const n = compteurs[c.dataset.slug ?? ''] ?? 0;
+        c.style.setProperty('--nettete', nettete(n).toFixed(3));
+        if (n > 0) {
+          const s = document.createElement('span');
+          s.className = 'carte__ravive label';
+          s.textContent = `ravivé ${n} fois`;
+          c.querySelector('.carte__meta')?.append(s);
+        }
+      });
+    });
+  }
+</script>

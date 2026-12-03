@@ -1,0 +1,69 @@
+---
+import Base from '../layouts/Base.astro';
+import OeuvreCard from '../components/OeuvreCard.astro';
+import { toutesLesOeuvres } from '../lib/oeuvres';
+
+// Une œuvre « au hasard », tirée au moment du build
+const oeuvres = await toutesLesOeuvres();
+const hasard = oeuvres[Math.floor(Math.random() * oeuvres.length)];
+---
+
+<Base titre="Salle 404" description="Ce souvenir s'est effacé." noindex>
+  <section class="perdu wrap">
+    <p class="perdu__num display outline" aria-hidden="true">404</p>
+    <div class="perdu__texte">
+      <p class="label">(Erreur 404) Page introuvable</p>
+      <h1 class="display">Salle 404.</h1>
+      <p class="lead">Ce souvenir s'est effacé. Il a peut-être changé de salle, ou n'a jamais existé… pas encore.</p>
+      <div class="btn-row">
+        <a class="btn btn--solid" href="/salles">Retrouver les salles <span class="arrow" aria-hidden="true">↗</span></a>
+        <a class="btn" href="/">Revenir à l'accueil</a>
+      </div>
+    </div>
+    {
+      hasard && (
+        <aside class="perdu__hasard" aria-labelledby="hasard-titre">
+          <h2 id="hasard-titre" class="label">(Pendant que vous êtes là) Une œuvre au hasard</h2>
+          <OeuvreCard oeuvre={hasard} taille="m" />
+        </aside>
+      )
+    }
+  </section>
+</Base>
+
+<style>
+  .perdu {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 2rem clamp(1rem, 3vw, 3rem);
+    padding-block: clamp(2rem, 5vw, 4rem) clamp(4rem, 8vw, 7rem);
+  }
+  .perdu__num {
+    grid-column: 1 / -1;
+    font-size: clamp(9rem, 38vw, 34rem);
+    line-height: 0.78;
+  }
+  .perdu__texte {
+    grid-column: 1 / span 7;
+    display: grid;
+    gap: 1.3rem;
+    align-content: start;
+  }
+  .perdu h1 {
+    font-size: var(--fs-h2);
+  }
+  .perdu__hasard {
+    grid-column: 9 / -1;
+    display: grid;
+    gap: 1rem;
+  }
+  @media (max-width: 56rem) {
+    .perdu__texte,
+    .perdu__hasard {
+      grid-column: 1 / -1;
+    }
+    .perdu__hasard {
+      max-width: 20rem;
+    }
+  }
+</style>

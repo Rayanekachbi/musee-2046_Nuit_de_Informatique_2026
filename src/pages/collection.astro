@@ -1,0 +1,166 @@
+---
+import Base from '../layouts/Base.astro';
+import OeuvreCard from '../components/OeuvreCard.astro';
+import { SALLES } from '../data/salles';
+import { toutesLesOeuvres } from '../lib/oeuvres';
+
+const oeuvres = await toutesLesOeuvres();
+const STATUTS = [
+  { id: 'f-tout', label: 'Tout' },
+  { id: 'f-archive', label: 'Archives' },
+  { id: 'f-futur', label: 'Souvenirs du futur' },
+];
+---
+
+<Base titre="Collection" description="Les 45 œuvres du Musée 2046 en un coup d'œil, filtrables par statut (archive ou souvenir du futur) et par salle.">
+  <header class="page-tete wrap">
+    <p class="label">(Collection permanente) {oeuvres.length} œuvres</p>
+    <h1 class="display">Collection</h1>
+    <p class="lead">Toutes les œuvres, de 2006 à 2046. Filtrez par statut ou par salle : les filtres fonctionnent même sans JavaScript.</p>
+  </header>
+
+  <div class="collection wrap">
+    <div class="filtres" role="group" aria-label="Filtres de la collection">
+      <fieldset>
+        <legend class="label">Statut</legend>
+        {
+          STATUTS.map((s, i) => (
+            <span class="puce">
+              <input type="radio" name="statut" id={s.id} checked={i === 0} />
+              <label for={s.id}>{s.label}</label>
+            </span>
+          ))
+        }
+      </fieldset>
+      <fieldset>
+        <legend class="label">Salle</legend>
+        <span class="puce">
+          <input type="radio" name="salle" id="s-toutes" checked />
+          <label for="s-toutes">Toutes</label>
+        </span>
+        {
+          SALLES.map((s) => (
+            <span class="puce">
+              <input type="radio" name="salle" id={`s-${s.slug}`} />
+              <label for={`s-${s.slug}`}>
+                {s.numero} {s.nomCourt}
+              </label>
+            </span>
+          ))
+        }
+      </fieldset>
+    </div>
+
+    <ul class="grille-oeuvres grille" role="list">
+      {
+        oeuvres.map((o) => (
+          <li class="item" data-statut={o.data.statut} data-salle={o.data.salle}>
+            <OeuvreCard oeuvre={o} taille="s" />
+          </li>
+        ))
+      }
+    </ul>
+    <!-- Placé après la grille dans le DOM pour que le compteur CSS soit calculé, affiché avant elle -->
+    <p class="compte label" aria-hidden="true"></p>
+  </div>
+</Base>
+
+<style is:global>
+  /* Styles globaux préfixés : évite un attribut de portée sur chacune des 45 cartes */
+  .collection {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+    padding-bottom: clamp(4rem, 9vw, 8rem);
+    counter-reset: visibles;
+  }
+  .collection .filtres {
+    order: 1;
+    display: grid;
+    gap: 1rem;
+    padding-block: 1.25rem;
+    border-block: 1px solid var(--line);
+  }
+  .collection .compte {
+    order: 2;
+  }
+  .collection .grille {
+    order: 3;
+  }
+  .collection fieldset {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    border: 0;
+    padding: 0;
+  }
+  .collection legend {
+    float: left;
+    width: 5.5rem;
+    color: var(--ink-soft);
+  }
+  .collection .puce {
+    position: relative;
+  }
+  .collection .puce input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+  }
+  .collection .puce label {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0.4rem 1rem;
+    border: 1px solid var(--ink-soft);
+    border-radius: var(--pill);
+    font-size: 0.9rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: transform 0.3s var(--ease);
+  }
+  .collection .puce label:hover {
+    transform: translateY(-2px);
+  }
+  .collection .puce input:checked + label {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--paper);
+  }
+  .collection .puce input:focus-visible + label {
+    outline: 3px solid var(--accent);
+    outline-offset: 3px;
+  }
+
+  /* Filtres sans JS : :has() masque les cartes non retenues */
+  .collection:has(#f-archive:checked) .item[data-statut='futur'],
+  .collection:has(#f-futur:checked) .item[data-statut='archive'],
+  .collection:has(#s-reseaux:checked) .item:not([data-salle='reseaux']),
+  .collection:has(#s-vivant:checked) .item:not([data-salle='vivant']),
+  .collection:has(#s-planete:checked) .item:not([data-salle='planete']),
+  .collection:has(#s-cosmos:checked) .item:not([data-salle='cosmos']),
+  .collection:has(#s-communs:checked) .item:not([data-salle='communs']),
+  .collection:has(#s-insolites:checked) .item:not([data-salle='insolites']) {
+    display: none;
+  }
+  /* Compteur « N œuvres » en CSS pur : les cartes masquées ne sont pas comptées */
+  .collection .item {
+    counter-increment: visibles;
+  }
+  /* La containment de content-visibility isole les compteurs : on la pose sur la carte, pas sur le <li> compté */
+  .collection .item > .carte {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 330px;
+  }
+  .collection .compte::before {
+    content: counter(visibles) ' œuvres affichées';
+  }
+  @media (max-width: 40rem) {
+    .collection legend {
+      float: none;
+      width: 100%;
+    }
+  }
+</style>

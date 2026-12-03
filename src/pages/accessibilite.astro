@@ -1,0 +1,65 @@
+---
+import Base from '../layouts/Base.astro';
+---
+
+<Base titre="Accessibilité" description="Déclaration d'accessibilité du Musée 2046 : engagements, fonctionnalités et limites connues.">
+  <header class="page-tete wrap">
+    <p class="label">(Déclaration) Un musée ouvert à toutes et tous</p>
+    <h1 class="display">Accessibilité</h1>
+    <p class="lead">Le sujet demandait un musée accessible au plus grand nombre. Voici ce que nous avons fait, et ce qui reste à faire.</p>
+  </header>
+
+  <div class="wrap colonnes">
+    <section class="prose" aria-labelledby="engagements">
+      <h2 id="engagements">Nos engagements</h2>
+      <p>
+        Nous visons le niveau AA des règles internationales WCAG, sur lesquelles s'appuie le référentiel français RGAA.
+        Le site n'a pas fait l'objet d'un audit officiel : cette déclaration décrit nos efforts de bonne foi, vérifiés
+        par nos propres tests au clavier, avec un lecteur d'écran et avec les outils des navigateurs.
+      </p>
+
+      <h2 id="fonctions">Ce que vous pouvez faire</h2>
+      <ul>
+        <li>Naviguer entièrement au clavier, avec un contour de focus très visible et un lien « Aller au contenu » en début de page.</li>
+        <li>Activer le <strong>mode Confort</strong> (bouton « Aa » en haut de chaque page) : texte agrandi de 15 %, interligne plus large, contrastes renforcés, liens soulignés et animations coupées. Votre choix est mémorisé sur cet appareil.</li>
+        <li>Si votre système demande de réduire les animations, toutes les animations du site sont coupées automatiquement.</li>
+        <li>Agrandir le texte jusqu'à 200 % sans perte de contenu : toutes les tailles sont exprimées en unités relatives.</li>
+        <li>Écouter la visite guidée : chaque arrêt peut être lu à voix haute par la synthèse vocale de votre appareil.</li>
+        <li>Filtrer la collection sans souris ni JavaScript, avec des boutons radio regroupés et légendés.</li>
+        <li>Remplir les formulaires avec des étiquettes explicites ; les erreurs sont annoncées à côté du champ concerné, et le curseur se place sur le premier champ à corriger.</li>
+      </ul>
+
+      <h2 id="choix">Choix de conception</h2>
+      <ul>
+        <li>Structure sémantique : en-tête, navigation, contenu principal, pied de page, un seul titre principal par page.</li>
+        <li>Les artefacts génératifs ont un texte alternatif ; les éléments purement décoratifs sont masqués aux lecteurs d'écran.</li>
+        <li>Le statut d'une œuvre (archive ou souvenir du futur) est toujours écrit en toutes lettres, jamais indiqué par la seule couleur.</li>
+        <li>La couleur orange vif sert uniquement de décor ou de très grand texte : le texte courant est toujours en encre sur papier.</li>
+        <li>Cibles tactiles d'au moins 44 pixels, langue de la page déclarée en français.</li>
+      </ul>
+
+      <h2 id="limites">Limites connues</h2>
+      <ul>
+        <li>Les effets de défilement (compteur d'années, révélations) n'existent que dans les navigateurs récents ; ailleurs, le contenu s'affiche simplement, sans perte d'information.</li>
+        <li>Le titre de la page d'accueil s'estompe volontairement au fil du temps : son texte reste intact pour les lecteurs d'écran, et il redevient net au survol ou en mode Confort.</li>
+        <li>La qualité de la voix d'Ada dépend des voix installées sur votre appareil ; certains navigateurs n'en proposent aucune, et le bouton est alors masqué.</li>
+        <li>Les textes ne sont pas encore proposés en version Facile à lire et à comprendre, ni en langue des signes.</li>
+      </ul>
+
+      <h2 id="contact">Signaler un problème</h2>
+      <p>
+        Une difficulté pour accéder à un contenu ? Utilisez le bouton « Signaler un problème » en bas de chaque page :
+        votre message arrive directement à l'équipe, avec une référence pour suivre la demande.
+      </p>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .colonnes {
+    padding-bottom: clamp(4rem, 9vw, 8rem);
+  }
+  .prose h2:first-child {
+    margin-top: 0;
+  }
+</style>

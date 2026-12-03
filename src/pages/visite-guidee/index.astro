@@ -1,0 +1,135 @@
+---
+import Base from '../../layouts/Base.astro';
+import Seal from '../../components/Seal.astro';
+import AdaVoix from '../../components/AdaVoix.astro';
+import { ADA_INTRO, ARRETS, numeroArret } from '../../data/visite';
+import { toutesLesOeuvres } from '../../lib/oeuvres';
+
+const oeuvres = await toutesLesOeuvres();
+const arrets = ARRETS.map((a, i) => {
+  const o = oeuvres.find((x) => x.id === a.oeuvre)!;
+  return { numero: numeroArret(i), titre: o.data.titre, annee: o.data.annee, statut: o.data.statut };
+});
+---
+
+<Base titre="Visite guidée avec Ada" description="Une visite guidée de 12 arrêts, de 2006 à 2042, avec Ada, guide temporelle venue de 2046. À lire ou à écouter.">
+  <section class="visite-intro wrap">
+    <div class="visite-intro__ada">
+      <Seal taille="clamp(9rem, 22vw, 18rem)" />
+      <p class="label">Ada · guide temporelle · venue de 2046</p>
+    </div>
+    <div class="visite-intro__texte">
+      <p class="label">(Visite guidée) 12 arrêts · environ 15 minutes</p>
+      <h1 class="display">La visite guidée</h1>
+      <blockquote class="ada-parole">
+        <p class="serif" data-ada-texte>« {ADA_INTRO} »</p>
+      </blockquote>
+      <AdaVoix />
+      <p class="visite-intro__aide">
+        Une page par arrêt. Avancez avec les liens ou les flèches <kbd>←</kbd> <kbd>→</kbd> du clavier, et faites lire
+        Ada à voix haute avec le bouton « Écouter Ada ».
+      </p>
+      <a class="btn btn--solid" href="/visite-guidee/01">Commencer la visite (12 arrêts) <span class="arrow" aria-hidden="true">↗</span></a>
+    </div>
+  </section>
+
+  <section class="wrap parcours" aria-labelledby="parcours-titre">
+    <div class="section-head">
+      <h2 id="parcours-titre" class="label">(Le parcours) 2006 → 2042</h2>
+    </div>
+    <ol class="parcours__liste" role="list">
+      {
+        arrets.map((a) => (
+          <li data-statut={a.statut}>
+            <a href={`/visite-guidee/${a.numero}`}>
+              <span class="label">Arrêt {a.numero}</span>
+              <span class="parcours__titre">{a.titre}</span>
+              <span class="label">{a.annee}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ol>
+  </section>
+</Base>
+
+<style>
+  .visite-intro {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 2rem clamp(1rem, 3vw, 3rem);
+    padding-block: clamp(2.5rem, 6vw, 5rem);
+  }
+  .visite-intro__ada {
+    grid-column: 1 / span 4;
+    display: grid;
+    gap: 1rem;
+    justify-items: start;
+    align-content: start;
+  }
+  .visite-intro__texte {
+    grid-column: 5 / -1;
+    display: grid;
+    gap: 1.5rem;
+    justify-items: start;
+  }
+  .visite-intro h1 {
+    font-size: var(--fs-h1);
+  }
+  .ada-parole p {
+    font-size: clamp(1.8rem, 1.2rem + 2.4vw, 3.4rem);
+    line-height: 1.1;
+    max-width: 26ch;
+  }
+  .visite-intro__aide {
+    max-width: 52ch;
+    color: var(--ink-soft);
+  }
+  kbd {
+    display: inline-block;
+    padding: 0 0.4em;
+    border: 1px solid var(--ink-soft);
+    border-radius: 0.3em;
+    font-family: inherit;
+    font-size: 0.9em;
+  }
+  .parcours {
+    padding-bottom: clamp(4rem, 9vw, 8rem);
+  }
+  .parcours__liste li {
+    border-top: 1px solid var(--line);
+  }
+  .parcours__liste a {
+    display: grid;
+    grid-template-columns: 7rem 1fr auto;
+    align-items: baseline;
+    gap: 1rem;
+    padding-block: 0.9rem;
+    text-decoration: none;
+  }
+  .parcours__titre {
+    font-family: var(--f-display);
+    font-size: clamp(1.5rem, 3vw, 2.4rem);
+    text-transform: uppercase;
+    line-height: 1;
+  }
+  .parcours__liste a:hover .parcours__titre {
+    text-decoration: underline;
+  }
+  .parcours__liste li[data-statut='futur'] .parcours__titre {
+    color: transparent;
+    -webkit-text-stroke: 1px var(--ink);
+  }
+  @media (max-width: 48rem) {
+    .visite-intro__ada,
+    .visite-intro__texte {
+      grid-column: 1 / -1;
+    }
+    .parcours__liste a {
+      grid-template-columns: 1fr auto;
+    }
+    .parcours__liste a .label:first-child {
+      grid-column: 1 / -1;
+    }
+  }
+</style>

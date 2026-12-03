@@ -1,0 +1,90 @@
+---
+// « Raviver ce souvenir » : incrémente le compteur en base (1 fois par œuvre et par visiteur).
+// Masqué sans JS : la page reste complète.
+interface Props {
+  slug: string;
+}
+const { slug } = Astro.props;
+---
+
+<div class="raviver" data-raviver={slug} hidden>
+  <button class="btn btn--solid raviver__btn" type="button" data-raviver-btn>
+    <span aria-hidden="true">✦</span> Raviver ce souvenir
+  </button>
+  <p class="raviver__etat" role="status" aria-live="polite" data-raviver-etat></p>
+</div>
+
+<script>
+  import { chargerSouvenirs } from '../lib/souvenirs-client';
+  import { nettete } from '../lib/nettete';
+
+  const boite = document.querySelector<HTMLElement>('[data-raviver]');
+  const art = document.querySelector<HTMLElement>('[data-nettete-cible]');
+  if (boite) {
+    const slug = boite.dataset.raviver ?? '';
+    const btn = boite.querySelector<HTMLButtonElement>('[data-raviver-btn]')!;
+    const etat = boite.querySelector<HTMLElement>('[data-raviver-etat]')!;
+    const CLE = 'musee-ravives';
+    const lire = (): string[] => {
+      try {
+        return JSON.parse(localStorage.getItem(CLE) ?? '[]');
+      } catch {
+        return [];
+      }
+    };
+    const appliquer = (n: number) => {
+      art?.style.setProperty('--nettete', nettete(n).toFixed(3));
+      etat.textContent = n > 0 ? `Ravivé ${n} fois par les visiteurs.` : 'Personne ne l\'a encore ravivé : soyez la première personne.';
+    };
+    const dejaFait = () => {
+      btn.disabled = true;
+      btn.lastChild!.textContent = ' Souvenir ravivé, merci';
+    };
+    boite.hidden = false;
+    if (lire().includes(slug)) dejaFait();
+    chargerSouvenirs().then((c) => appliquer(c?.[slug] ?? 0));
+
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      try {
+        const rep = await fetch(`/api/souvenirs/${encodeURIComponent(slug)}`, { method: 'POST' });
+        const json = await rep.json().catch(() => ({}));
+        if (rep.status === 429) {
+          etat.textContent = 'Vous avez déjà ravivé ce souvenir depuis cet appareil. Merci !';
+          dejaFait();
+          return;
+        }
+        if (!rep.ok) throw new Error(json.erreur ?? String(rep.status));
+        appliquer(json.count);
+        etat.textContent = `Merci : ce souvenir est un peu plus net (ravivé ${json.count} fois).`;
+        try {
+          localStorage.setItem(CLE, JSON.stringify([...lire(), slug].slice(-100)));
+        } catch {
+          /* sans stockage : le serveur limite quand même */
+        }
+        dejaFait();
+      } catch {
+        etat.textContent = 'Le souvenir n\'a pas pu être ravivé. Réessayez dans un instant.';
+        btn.disabled = false;
+      }
+    });
+  }
+</script>
+
+<style>
+  .raviver {
+    display: grid;
+    gap: 0.8rem;
+    justify-items: start;
+    padding: 1.5rem;
+    border: 1px dashed var(--ink-soft);
+    border-radius: 1rem;
+  }
+  .raviver__etat {
+    font-size: 0.95rem;
+    color: var(--ink-soft);
+  }
+  .raviver__etat:empty {
+    display: none;
+  }
+</style>

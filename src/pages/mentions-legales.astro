@@ -1,0 +1,68 @@
+---
+import Base from '../layouts/Base.astro';
+import { EQUIPE } from '../config';
+---
+
+<Base titre="Mentions légales" description="Mentions légales et données personnelles du Musée 2046.">
+  <header class="page-tete wrap">
+    <p class="label">(Informations) Qui fait quoi, et quelles données</p>
+    <h1 class="display">Mentions légales</h1>
+  </header>
+
+  <div class="wrap page-texte">
+    <section class="prose">
+      <h2>Éditeur</h2>
+      <p>
+        Site réalisé par l'équipe <strong>{EQUIPE.nom}</strong> ({EQUIPE.ecole}) dans le cadre de la Nuit de l'Info 2026.
+        Membres : {EQUIPE.membres.join(', ')}.
+      </p>
+
+      <h2>Hébergement</h2>
+      <p>{EQUIPE.hebergeur}</p>
+
+      <h2>Données collectées</h2>
+      <ul>
+        <li><strong>Livre d'or et souvenirs déposés</strong> : le pseudo, le message ou la proposition que vous saisissez, et leur date. Ils sont publiés sur le site et peuvent être masqués par la modération.</li>
+        <li><strong>Adresses IP</strong> : jamais stockées en clair. Elles sont transformées par une fonction de hachage avec un sel secret, uniquement pour limiter les abus (nombre d'envois).</li>
+        <li><strong>Journaux techniques</strong> : erreurs, adresse de la page, navigateur, heure. Ils servent à diagnostiquer les pannes et sont supprimés automatiquement après 30 jours.</li>
+        <li><strong>Signalements</strong> : le message que vous écrivez, l'adresse de la page et les dernières erreurs techniques de votre navigateur.</li>
+      </ul>
+
+      <h2>Cookies et stockage local</h2>
+      <p>Aucun cookie de suivi, aucune mesure d'audience, aucune ressource externe.</p>
+      <ul>
+        <li><code>musee_sid</code> : identifiant technique aléatoire, effacé à la fermeture du navigateur, qui relie entre elles les erreurs d'une même visite pour les diagnostiquer.</li>
+        <li><code>musee_admin</code> : cookie de session de l'administration, uniquement pour les personnes connectées à l'espace d'administration.</li>
+        <li>Le stockage local de votre navigateur retient votre choix de mode Confort et les souvenirs que vous avez ravivés. Ces informations ne quittent pas votre appareil.</li>
+      </ul>
+
+      <h2>Vos droits</h2>
+      <p>
+        Pour faire retirer un message ou une proposition, utilisez « Signaler un problème » en bas de page en indiquant
+        le contenu concerné : l'équipe le masquera.
+      </p>
+
+      <h2>Contenus</h2>
+      <p>
+        Les textes des œuvres « archive » résument des faits publics, avec leurs sources sur la page À propos. Les
+        souvenirs du futur sont des fictions : toute ressemblance avec des personnes ou des organisations existantes
+        serait fortuite. Les visuels sont générés par le site lui-même.
+      </p>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .page-texte {
+    padding-bottom: clamp(4rem, 9vw, 8rem);
+  }
+  .prose h2:first-child {
+    margin-top: 0;
+  }
+  code {
+    font-size: 0.92em;
+    padding: 0.1em 0.35em;
+    border-radius: 0.3em;
+    background: var(--paper-2);
+  }
+</style>

@@ -23,7 +23,7 @@ input, button, textarea, select { font: inherit; color: inherit; letter-spacing:
 button { cursor: pointer; background: none; border: 0; padding: 0; }
 a { color: inherit; text-underline-offset: .22em; text-decoration-thickness: 1px; }
 p, h1, h2, h3, h4, li, dd, dt, blockquote, figcaption { overflow-wrap: break-word; }
-ul[role='list'], ol[role='list'] { list-style: none; padding: 0; }
+:where(ul[role='list'], ol[role='list']) { list-style: none; padding: 0; }
 ::selection { background: var(--accent); color: var(--ink); }
 [hidden] { display: none !important; }
 main:focus { outline: none; }
@@ -284,3 +284,74 @@ html.confort *, html.confort *::before, html.confort *::after {
 .art--s.art--futur .t, .art--s.art--futur .k { stroke-dasharray: 5 6; }
 /* Netteté : remonte quand les visiteurs ravivent le souvenir */
 .nettete .art { opacity: var(--nettete, .45); transition: opacity 1.2s var(--ease); }
+
+/* ---------- Cartes d'œuvres ---------- */
+.grille-oeuvres {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: clamp(1.5rem, 3vw, 2.5rem) clamp(1rem, 2vw, 2rem);
+}
+.carte {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: .45rem;
+  padding-top: .9rem;
+  border-top: 1px solid var(--rule);
+}
+.carte__art {
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  padding: 11%;
+  margin-bottom: .4rem;
+  border-radius: .6rem;
+  background: var(--paper-2);
+  color: var(--ink);
+  transition: transform .5s var(--ease);
+}
+.dark .carte__art { background: #1C1B19; color: var(--paper); }
+.carte:hover .carte__art { transform: scale(.975); }
+/* Nom de transition posé seulement sur la carte visée : une seule capture en mémoire */
+.carte:hover .art, .carte:focus-within .art { view-transition-name: var(--vt); }
+.carte__annee { font-size: clamp(2rem, 3.2vw, 2.8rem); }
+.carte[data-statut='futur'] .carte__annee { color: transparent; -webkit-text-stroke: 1.2px var(--fg); }
+.carte__titre { font-size: 1.12rem; font-weight: 600; line-height: 1.25; }
+.carte__lien { text-decoration: none; }
+.carte__lien::after { content: ''; position: absolute; inset: 0; z-index: 1; }
+.carte:hover .carte__lien { text-decoration: underline; }
+.carte__sous { font-size: .92rem; color: var(--muted); line-height: 1.4; }
+.carte__meta { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .8rem; margin-top: .3rem; }
+.carte__ravive { color: var(--muted); }
+
+/* ---------- Navigation précédent / suivant ---------- */
+.voisins {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-top: 1px solid var(--rule);
+}
+.voisins a {
+  display: grid;
+  gap: .4rem;
+  padding: clamp(1.25rem, 3vw, 2.5rem) 0;
+  text-decoration: none;
+}
+.voisins a + a, .voisins .suivant { text-align: right; justify-items: end; }
+.voisins .suivant { grid-column: 2; }
+.voisins .display { font-size: clamp(1.6rem, 4vw, 3.4rem); transition: transform .5s var(--ease); }
+.voisins a:hover .display { transform: translateX(-.6rem); }
+.voisins .suivant:hover .display { transform: translateX(.6rem); }
+
+/* ---------- En-têtes de page ---------- */
+.page-tete { padding-block: clamp(2.5rem, 6vw, 5rem) clamp(2rem, 4vw, 3.5rem); }
+.page-tete .label { margin-bottom: 1rem; }
+.page-tete h1 { font-size: var(--fs-h1); }
+.page-tete .lead { margin-top: 1.5rem; max-width: 42ch; }
+
+/* Netteté enregistrée : la remontée après « Raviver » s'anime en douceur */
+@property --nettete {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: .45;
+}
+.nettete { transition: --nettete 1.2s var(--ease); }

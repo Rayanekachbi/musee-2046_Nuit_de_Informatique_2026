@@ -45,6 +45,8 @@ export default defineConfig({
   security: { checkOrigin: true },
   vite: {
     ssr: { external: ['better-sqlite3'] },
+    // Scripts jamais inlinés : un fichier mis en cache sert à toutes les pages
+    build: { assetsInlineLimit: 0 },
     define: { 'import.meta.env.RELEASE': JSON.stringify(RELEASE) },
   },
 });

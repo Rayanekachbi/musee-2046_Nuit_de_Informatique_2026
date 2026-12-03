@@ -17,7 +17,7 @@ function cercle(x: number, y: number, r: number): string {
   const R = Math.max(1, r0(r));
   const X = r0(x);
   const Y = r0(y);
-  return `M${X - R} ${Y}a${R} ${R} 0 1 0 ${2 * R} 0a${R} ${R} 0 1 0 ${-2 * R} 0`;
+  return `M${X - R} ${Y}a${R} ${R} 0 1 0 ${2 * R} 0a${R} ${R} 0 1 0${-2 * R} 0`;
 }
 const ligne = (a: Pt, b: Pt) => `M${P(a[0], a[1])}L${P(b[0], b[1])}`;
 const polyligne = (pts: Pt[]) => 'M' + pts.map(([x, y]) => P(x, y)).join('L');
@@ -71,7 +71,7 @@ const vide = (): Calques => ({ t: '', k: '', d: '', a: '', as: '' });
 // Réseaux : nœuds et liaisons
 function reseaux(r: Rng, s: ArtSize): Calques {
   const c = vide();
-  const pts = disperser(r, taille(s, [7, 13, 22]), 78, taille(s, [32, 22, 18]));
+  const pts = disperser(r, taille(s, [6, 13, 22]), 78, taille(s, [34, 22, 18]));
   const deg = pts.map(() => 0);
   const vus = new Set<string>();
   pts.forEach((p, i) => {
@@ -106,7 +106,7 @@ function vivant(r: Rng, s: ArtSize): Calques {
   if (r.next() < 0.5) {
     const tours = r.range(1.4, 2.4);
     const A = r.range(26, 40);
-    const pas = taille(s, [12, 20, 32]);
+    const pas = taille(s, [10, 20, 32]);
     const rot = (r.range(-28, 28) * Math.PI) / 180;
     const tourner = (x: number, y: number): Pt => {
       const dx = x - C;
@@ -171,7 +171,7 @@ function planete(r: Rng, s: ArtSize): Calques {
     const per = r.range(26, 44);
     const ph = r.range(0, 6);
     const pts: Pt[] = [];
-    for (let x = 8; x <= 192; x += taille(s, [16, 10, 8])) pts.push([x, y0 + amp * Math.sin(x / per * Math.PI * 2 + ph)]);
+    for (let x = 8; x <= 192; x += taille(s, [23, 10, 8])) pts.push([x, y0 + amp * Math.sin(x / per * Math.PI * 2 + ph)]);
     if (j === 0) c.k += polyligne(pts);
     else c.t += polyligne(pts);
   }
@@ -199,7 +199,7 @@ function cosmos(r: Rng, s: ArtSize): Calques {
     if (i === accent) c.a += cercle(px, py, 5.5);
     else c.d += cercle(px, py, r.range(2, 4));
   }
-  const etoiles = taille(s, [3, 9, 20]);
+  const etoiles = taille(s, [2, 9, 20]);
   for (let i = 0; i < etoiles; i++) {
     const x = r.range(8, 192);
     const y = r.range(8, 192);
@@ -249,7 +249,7 @@ function insolites(r: Rng, s: ArtSize): Calques {
     if (i === 0) c.k += blob(pts);
     else c.t += blob(pts);
   });
-  const etoiles = taille(s, [3, 6, 12]);
+  const etoiles = taille(s, [2, 6, 12]);
   const accent = r.int(0, etoiles - 1);
   for (let i = 0; i < etoiles; i++) {
     const x = r.range(16, 184);

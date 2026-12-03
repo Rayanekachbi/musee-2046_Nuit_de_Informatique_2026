@@ -1,0 +1,30 @@
+---
+import Base from '../../layouts/Base.astro';
+import SalleRow from '../../components/SalleRow.astro';
+import { SALLES } from '../../data/salles';
+import { compterParSalle } from '../../lib/oeuvres';
+
+const nombres = await compterParSalle();
+---
+
+<Base titre="Les salles" description="Six salles thématiques pour quarante ans de réussites humaines, de 2006 à 2046 : réseaux, vivant, planète, cosmos, communs et hasards heureux.">
+  <header class="page-tete wrap">
+    <p class="label">(Plan du musée) 6 salles · 45 œuvres</p>
+    <h1 class="display">Les salles</h1>
+    <p class="lead">
+      Chaque salle mélange des <strong>archives</strong>, réellement arrivées entre 2006 et aujourd'hui, et des
+      <em class="serif">souvenirs du futur</em>, rapportés de 2046. Choisissez votre porte.
+    </p>
+  </header>
+  <section class="wrap salles-liste" aria-label="Liste des salles">
+    <ol class="rangees" role="list" data-salles>
+      {SALLES.map((s) => <SalleRow salle={s} nombre={nombres[s.slug]} />)}
+    </ol>
+  </section>
+</Base>
+
+<style>
+  .salles-liste {
+    padding-bottom: clamp(4rem, 9vw, 8rem);
+  }
+</style>

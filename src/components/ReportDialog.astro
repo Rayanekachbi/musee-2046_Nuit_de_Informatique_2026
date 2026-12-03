@@ -42,41 +42,6 @@ const prerempli = incident ? `Une page « faille temporelle » s'est affichée (
   </form>
 </dialog>
 
-<script>
-  const form = document.querySelector<HTMLFormElement>('[data-signaler]');
-  const etat = document.querySelector<HTMLElement>('[data-signaler-etat]');
-
-  form?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    if (!form.reportValidity() || !etat) return;
-    const donnees = new FormData(form);
-    const bouton = form.querySelector<HTMLButtonElement>('button[type=submit]');
-    if (bouton) bouton.disabled = true;
-    etat.textContent = 'Envoi en cours…';
-    try {
-      const rep = await fetch('/api/report', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          message: String(donnees.get('message') ?? ''),
-          url: location.href,
-          incident: String(donnees.get('incident') ?? ''),
-          dateNavigateur: new Date().toString(),
-          sessionId: window.__musee?.sid ?? null,
-          erreurs: window.__musee?.recent() ?? [],
-        }),
-      });
-      const json = await rep.json().catch(() => ({}));
-      if (!rep.ok || !json.reference) throw new Error(json.erreur ?? `statut ${rep.status}`);
-      etat.textContent = `Merci. Votre référence : ${json.reference}. Donnez-la à l'équipe si besoin.`;
-      form.querySelector('textarea')!.value = '';
-    } catch {
-      etat.textContent = "L'envoi a échoué. Réessayez dans un instant : votre message est toujours là.";
-    } finally {
-      if (bouton) bouton.disabled = false;
-    }
-  });
-</script>
 
 <style>
   .signaler {

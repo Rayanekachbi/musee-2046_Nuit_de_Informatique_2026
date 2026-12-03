@@ -1,0 +1,105 @@
+---
+// « Écouter Ada » : lit le texte [data-ada-texte] avec speechSynthesis (voix fr-FR si disponible).
+// Bouton masqué si l'API n'existe pas ; un échec est journalisé en warn (composant front).
+---
+
+<button class="btn ada-voix" type="button" data-ada-voix hidden aria-pressed="false">
+  <span class="ada-voix__onde" aria-hidden="true"><i></i><i></i><i></i></span>
+  <span data-ada-voix-txt>Écouter Ada</span>
+</button>
+
+<script>
+  const btn = document.querySelector<HTMLButtonElement>('[data-ada-voix]');
+  const source = document.querySelector<HTMLElement>('[data-ada-texte]');
+  const libelle = btn?.querySelector<HTMLElement>('[data-ada-voix-txt]');
+  const disponible = 'speechSynthesis' in window && typeof SpeechSynthesisUtterance === 'function';
+
+  if (btn && source && libelle && disponible) {
+    btn.hidden = false;
+    let parle = false;
+    const maj = () => {
+      btn.setAttribute('aria-pressed', String(parle));
+      libelle.textContent = parle ? 'Arrêter Ada' : 'Écouter Ada';
+    };
+    const voixFr = () => {
+      const voix = speechSynthesis.getVoices();
+      return voix.find((v) => v.lang === 'fr-FR') ?? voix.find((v) => v.lang.toLowerCase().startsWith('fr'));
+    };
+    btn.addEventListener('click', () => {
+      if (parle) {
+        speechSynthesis.cancel();
+        return;
+      }
+      const texte = (source.textContent ?? '').replace(/[«»]/g, '').trim();
+      const u = new SpeechSynthesisUtterance(texte);
+      u.lang = 'fr-FR';
+      const v = voixFr();
+      if (v) u.voice = v;
+      u.rate = 0.98;
+      u.pitch = 1.05;
+      u.onstart = () => {
+        parle = true;
+        maj();
+      };
+      u.onend = () => {
+        parle = false;
+        maj();
+      };
+      u.onerror = (e) => {
+        parle = false;
+        maj();
+        if (e.error !== 'canceled' && e.error !== 'interrupted') {
+          window.__musee?.log('warn', `speechSynthesis en échec : ${e.error}`, { erreur: e.error, voix: v?.name ?? null });
+        }
+      };
+      try {
+        speechSynthesis.cancel();
+        speechSynthesis.speak(u);
+      } catch (err) {
+        window.__musee?.log('warn', `speechSynthesis en échec : ${(err as Error).message}`);
+      }
+    });
+    addEventListener('pagehide', () => speechSynthesis.cancel());
+  } else if (btn && !disponible) {
+    // Une seule trace par session : synthèse vocale absente sur ce navigateur
+    let deja = false;
+    try {
+      deja = sessionStorage.getItem('musee-tts') === '1';
+      sessionStorage.setItem('musee-tts', '1');
+    } catch {
+      /* sans stockage, on journalise quand même (file plafonnée à 20) */
+    }
+    if (!deja) window.__musee?.log('warn', 'speechSynthesis indisponible sur ce navigateur', { ua: navigator.userAgent.slice(0, 120) });
+  }
+</script>
+
+<style>
+  .ada-voix__onde {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    height: 1rem;
+  }
+  .ada-voix__onde i {
+    display: block;
+    width: 3px;
+    height: 100%;
+    border-radius: 2px;
+    background: currentColor;
+    transform: scaleY(0.4);
+  }
+  .ada-voix[aria-pressed='true'] .ada-voix__onde i {
+    animation: onde 0.9s ease-in-out infinite;
+  }
+  .ada-voix[aria-pressed='true'] .ada-voix__onde i:nth-child(2) {
+    animation-delay: 0.15s;
+  }
+  .ada-voix[aria-pressed='true'] .ada-voix__onde i:nth-child(3) {
+    animation-delay: 0.3s;
+  }
+  @keyframes onde {
+    50% {
+      transform: scaleY(1);
+    }
+  }
+</style>

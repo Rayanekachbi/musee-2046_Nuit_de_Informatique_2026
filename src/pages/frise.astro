@@ -1,0 +1,138 @@
+---
+import Base from '../layouts/Base.astro';
+import Badge from '../components/Badge.astro';
+import { SALLES } from '../data/salles';
+import { toutesLesOeuvres, type Oeuvre } from '../lib/oeuvres';
+
+const oeuvres = await toutesLesOeuvres();
+const groupes: { annee: number; oeuvres: Oeuvre[] }[] = [];
+for (const o of oeuvres) {
+  const g = groupes.find((x) => x.annee === o.data.annee);
+  if (g) g.oeuvres.push(o);
+  else groupes.push({ annee: o.data.annee, oeuvres: [o] });
+}
+// Position de la ligne du présent : juste après le dernier groupe ≤ 2026
+const indexPresent = groupes.findIndex((g) => g.annee > 2026);
+const numeroSalle = (slug: string) => SALLES.find((s) => s.slug === slug)?.numero ?? '';
+---
+
+<Base titre="Frise 2006 → 2046" description="Toutes les œuvres du Musée 2046 sur une frise chronologique, de 2006 à 2046, avec la ligne du présent en 2026.">
+  <header class="page-tete wrap">
+    <p class="label">(Frise chronologique) 40 ans · {oeuvres.length} œuvres</p>
+    <h1 class="display">2006 <span class="outline">→</span> 2046</h1>
+    <p class="lead">
+      Au-dessus de la ligne du présent, des archives. En dessous, des <em class="serif">souvenirs du futur</em>, en
+      pointillés : ils ne sont pas encore arrivés.
+    </p>
+  </header>
+
+  <ol class="frise wrap" role="list">
+    {
+      groupes.map((g, i) => (
+        <>
+          {i === indexPresent && (
+            <li class="present">
+              <p class="display">Ligne du présent — 2026</p>
+              <p class="label">Ce qui suit n'est pas encore arrivé</p>
+            </li>
+          )}
+          <li class="annee" data-epoque={g.annee > 2026 ? 'futur' : 'archive'}>
+            <h2 class="annee__num display">{g.annee}</h2>
+            <ul class="annee__liste" role="list">
+              {g.oeuvres.map((o) => (
+                <li class="entree" data-statut={o.data.statut}>
+                  <a href={`/oeuvres/${o.id}`} class="entree__lien">
+                    {o.data.titre}
+                  </a>
+                  <p class="entree__sous">{o.data.sousTitre}</p>
+                  <p class="entree__meta">
+                    <Badge statut={o.data.statut} court />
+                    <span class="label">Salle {numeroSalle(o.data.salle)}</span>
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </li>
+        </>
+      ))
+    }
+  </ol>
+</Base>
+
+<style>
+  .frise {
+    padding-bottom: clamp(4rem, 9vw, 8rem);
+  }
+  .annee {
+    display: grid;
+    grid-template-columns: minmax(7rem, 3fr) 9fr;
+    gap: 1rem clamp(1rem, 3vw, 3rem);
+    padding-block: 1.25rem;
+    border-top: 1px solid var(--line);
+    content-visibility: auto;
+    contain-intrinsic-size: auto 220px;
+  }
+  .annee__num {
+    position: sticky;
+    top: calc(var(--header-h) + 1rem);
+    align-self: start;
+    font-size: clamp(3rem, 8vw, 7.5rem);
+  }
+  .annee[data-epoque='futur'] .annee__num {
+    color: transparent;
+    -webkit-text-stroke: 1.5px var(--ink);
+  }
+  .annee__liste {
+    display: grid;
+    gap: 1.1rem;
+  }
+  .entree {
+    display: grid;
+    gap: 0.35rem;
+    padding-left: 1.2rem;
+    border-left: 2px solid var(--ink);
+  }
+  .entree[data-statut='futur'] {
+    border-left: 2px dashed var(--accent);
+  }
+  .entree__lien {
+    font-family: var(--f-display);
+    font-size: clamp(1.7rem, 3.4vw, 2.8rem);
+    line-height: 1;
+    text-transform: uppercase;
+    text-decoration: none;
+  }
+  .entree__lien:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+  }
+  .entree__sous {
+    color: var(--ink-soft);
+  }
+  .entree__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+  }
+  .present {
+    position: relative;
+    margin-block: 2.5rem;
+    padding-block: 1.2rem;
+    border-block: 3px solid var(--accent);
+    background: var(--ink);
+    color: var(--paper);
+    text-align: center;
+  }
+  .present .display {
+    font-size: clamp(1.8rem, 5vw, 4.5rem);
+  }
+  @media (max-width: 40rem) {
+    .annee {
+      grid-template-columns: 1fr;
+    }
+    .annee__num {
+      position: static;
+    }
+  }
+</style>

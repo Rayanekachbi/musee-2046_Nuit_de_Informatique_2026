@@ -75,37 +75,6 @@ const actif = (href: string) => chemin === href || chemin.startsWith(href + '/')
   </dialog>
 </header>
 
-<script>
-  // Souvenirs restants : -1 % toutes les 2 minutes de session, jamais sous 12 %
-  const cibles = document.querySelectorAll<HTMLElement>('[data-souvenirs]');
-  let debut = Date.now();
-  try {
-    const s = sessionStorage.getItem('musee-debut');
-    if (s) debut = Number(s);
-    else sessionStorage.setItem('musee-debut', String(debut));
-  } catch {
-    /* sans stockage : on compte depuis le chargement de la page */
-  }
-  const maj = () => {
-    const pct = String(Math.max(12, 97 - Math.floor((Date.now() - debut) / 120000)));
-    cibles.forEach((c) => (c.textContent = pct));
-  };
-  let minuteur = 0;
-  const lancer = () => {
-    maj();
-    clearInterval(minuteur);
-    minuteur = window.setInterval(maj, 30000);
-  };
-  // Minuteur en pause quand l'onglet est caché
-  document.addEventListener('visibilitychange', () => (document.hidden ? clearInterval(minuteur) : lancer()));
-  lancer();
-
-  // Fermer le menu quand on choisit un lien (utile pour les ancres)
-  const menu = document.getElementById('menu-mobile') as HTMLDialogElement | null;
-  menu?.addEventListener('click', (e) => {
-    if ((e.target as HTMLElement).closest('a')) menu.close();
-  });
-</script>
 
 <style>
   .entete {

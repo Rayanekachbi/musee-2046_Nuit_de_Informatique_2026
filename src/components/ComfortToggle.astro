@@ -7,23 +7,6 @@
   <span class="confort-btn__txt">Mode Confort</span>
 </button>
 
-<script>
-  const racine = document.documentElement;
-  document.querySelectorAll<HTMLButtonElement>('[data-confort]').forEach((btn) => {
-    const sync = () => btn.setAttribute('aria-pressed', String(racine.classList.contains('confort')));
-    sync();
-    btn.addEventListener('click', () => {
-      const actif = racine.classList.toggle('confort');
-      try {
-        localStorage.setItem('musee-confort', actif ? '1' : '0');
-      } catch {
-        /* stockage indisponible : le mode reste actif pour cette page */
-      }
-      document.querySelectorAll('[data-confort]').forEach((b) => b.setAttribute('aria-pressed', String(actif)));
-      sync();
-    });
-  });
-</script>
 
 <style>
   .confort-btn {

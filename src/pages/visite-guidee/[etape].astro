@@ -1,0 +1,229 @@
+---
+import Base from '../../layouts/Base.astro';
+import Seal from '../../components/Seal.astro';
+import Artefact from '../../components/Artefact.astro';
+import Badge from '../../components/Badge.astro';
+import AdaVoix from '../../components/AdaVoix.astro';
+import { ADA_EPILOGUE, ARRETS, numeroArret } from '../../data/visite';
+import { labelArtefact, toutesLesOeuvres, type Oeuvre } from '../../lib/oeuvres';
+
+export async function getStaticPaths() {
+  const oeuvres = await toutesLesOeuvres();
+  const arrets = ARRETS.map((a, i) => ({
+    params: { etape: numeroArret(i) },
+    props: { index: i, texte: a.texte, oeuvre: oeuvres.find((o) => o.id === a.oeuvre) },
+  }));
+  return [...arrets, { params: { etape: 'fin' }, props: { index: ARRETS.length, texte: ADA_EPILOGUE, oeuvre: undefined } }];
+}
+
+interface Props {
+  index: number;
+  texte: string;
+  oeuvre?: Oeuvre;
+}
+const { index, texte, oeuvre } = Astro.props;
+const total = ARRETS.length;
+const fin = index >= total;
+const precedent = index === 0 ? '/visite-guidee' : `/visite-guidee/${numeroArret(index - 1)}`;
+const suivant = fin ? null : index === total - 1 ? '/visite-guidee/fin' : `/visite-guidee/${numeroArret(index + 1)}`;
+const titrePage = fin ? 'Fin de la visite' : `Arrêt ${numeroArret(index)} — ${oeuvre!.data.titre}`;
+---
+
+<Base titre={titrePage} description={fin ? 'Fin de la visite guidée du Musée 2046.' : `Visite guidée, arrêt ${index + 1} sur ${total} : ${oeuvre!.data.titre}.`}>
+  <section class="arret wrap" data-precedent={precedent} data-suivant={suivant ?? ''}>
+    {!fin && <h1 class="sr-only">Visite guidée, arrêt {index + 1} sur {total} : {oeuvre!.data.titre}</h1>}
+    <div class="arret__progression">
+      <p class="label tabular">{fin ? 'Visite terminée' : <>Arrêt {numeroArret(index)} / {total}</>}</p>
+      <div class="arret__barre" aria-hidden="true"><span style={`--p:${Math.min(1, (index + 1) / total)}`}></span></div>
+    </div>
+
+    <div class="arret__grille">
+      <div class="arret__ada">
+        <Seal taille="clamp(5rem, 9vw, 7.5rem)" />
+        <p class="label">Ada dit :</p>
+      </div>
+      <div class="arret__parole">
+        {fin && <h1 class="display arret__fin-titre">Fin de la visite</h1>}
+        <blockquote>
+          <p class="serif" data-ada-texte>« {texte} »</p>
+        </blockquote>
+        <AdaVoix />
+        {
+          fin && (
+            <div class="btn-row">
+              <a class="btn btn--solid" href="/proposer">Déposer un souvenir <span class="arrow" aria-hidden="true">↗</span></a>
+              <a class="btn" href="/livre-dor">Signer le livre d'or <span class="arrow" aria-hidden="true">↗</span></a>
+              <a class="btn" href="/visite-guidee">Recommencer la visite</a>
+            </div>
+          )
+        }
+      </div>
+
+      {
+        oeuvre && (
+          <figure class="arret__oeuvre">
+            <div class="arret__art">
+              <Artefact
+                graine={oeuvre.id}
+                motif={oeuvre.data.salle}
+                futur={oeuvre.data.statut === 'futur'}
+                taille="m"
+                label={labelArtefact(oeuvre.data.titre)}
+              />
+            </div>
+            <figcaption>
+              <p class="arret__annee display">{oeuvre.data.annee}</p>
+              <h2 class="arret__titre display">{oeuvre.data.titre}</h2>
+              <p class="arret__sous">{oeuvre.data.sousTitre}</p>
+              <Badge statut={oeuvre.data.statut} />
+              <a class="arret__fiche" href={`/oeuvres/${oeuvre.id}`}>
+                Voir la fiche de l'œuvre <span class="arrow" aria-hidden="true">↗</span>
+              </a>
+            </figcaption>
+          </figure>
+        )
+      }
+    </div>
+
+    <nav class="voisins" aria-label="Navigation de la visite">
+      <a href={precedent} rel="prev" class="precedent">
+        <span class="label">← Arrêt précédent</span>
+        <span class="display">{index === 0 ? 'Introduction' : index >= total ? `Arrêt ${total}` : `Arrêt ${numeroArret(index - 1)}`}</span>
+      </a>
+      {
+        suivant && (
+          <a href={suivant} rel="next" class="suivant">
+            <span class="label">Arrêt suivant →</span>
+            <span class="display">{index === total - 1 ? 'Épilogue' : `Arrêt ${numeroArret(index + 1)}`}</span>
+          </a>
+        )
+      }
+    </nav>
+    <p class="arret__clavier label">Astuce : flèches ← → du clavier pour naviguer</p>
+  </section>
+</Base>
+
+<script>
+  // Flèches ← / → : arrêt précédent / suivant (ignorées dans les champs de saisie)
+  const arret = document.querySelector<HTMLElement>('.arret');
+  document.addEventListener('keydown', (e) => {
+    if (!arret || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    const cible = e.target as HTMLElement;
+    if (cible.closest('input, textarea, select, [contenteditable], dialog[open]')) return;
+    const url = e.key === 'ArrowLeft' ? arret.dataset.precedent : e.key === 'ArrowRight' ? arret.dataset.suivant : '';
+    if (url) location.href = url;
+  });
+</script>
+
+<style>
+  .arret {
+    padding-block: clamp(1.5rem, 4vw, 3rem) clamp(3rem, 6vw, 5rem);
+  }
+  .arret__progression {
+    display: grid;
+    gap: 0.6rem;
+    margin-bottom: clamp(2rem, 5vw, 4rem);
+  }
+  .arret__barre {
+    height: 4px;
+    background: var(--line);
+    border-radius: var(--pill);
+    overflow: hidden;
+  }
+  .arret__barre span {
+    display: block;
+    height: 100%;
+    background: var(--ink);
+    transform: scaleX(var(--p));
+    transform-origin: 0 50%;
+  }
+  .arret__grille {
+    display: grid;
+    grid-template-columns: auto minmax(0, 7fr) minmax(0, 4fr);
+    gap: 2rem clamp(1.5rem, 3vw, 3rem);
+    align-items: start;
+    padding-bottom: clamp(2rem, 5vw, 4rem);
+  }
+  .arret__ada {
+    display: grid;
+    gap: 0.6rem;
+    justify-items: center;
+  }
+  .arret__parole {
+    display: grid;
+    gap: 1.5rem;
+    justify-items: start;
+  }
+  .arret__parole p {
+    font-size: clamp(1.7rem, 1.1rem + 2.3vw, 3.2rem);
+    line-height: 1.12;
+    max-width: 28ch;
+  }
+  .arret__fin-titre {
+    font-size: var(--fs-h1);
+  }
+  .arret__oeuvre {
+    display: grid;
+    gap: 1rem;
+  }
+  .arret__art {
+    aspect-ratio: 1;
+    padding: 10%;
+    border-radius: 1rem;
+    background: var(--paper-2);
+  }
+  .arret__oeuvre figcaption {
+    display: grid;
+    gap: 0.5rem;
+    justify-items: start;
+  }
+  .arret__annee {
+    font-size: clamp(2.4rem, 4vw, 3.6rem);
+  }
+  .arret__titre {
+    font-size: clamp(2rem, 3.4vw, 3rem);
+  }
+  .arret__sous {
+    color: var(--ink-soft);
+  }
+  .arret__fiche {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2.75rem;
+    font-weight: 600;
+  }
+  .arret__clavier {
+    margin-top: 1rem;
+    color: var(--ink-soft);
+  }
+  @media (max-width: 64rem) {
+    .arret__grille {
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+    .arret__oeuvre {
+      grid-column: 1 / -1;
+      grid-template-columns: minmax(0, 14rem) 1fr;
+      align-items: end;
+    }
+  }
+  @media (max-width: 40rem) {
+    .arret__grille {
+      grid-template-columns: 1fr;
+    }
+    .arret__ada {
+      justify-items: start;
+      grid-auto-flow: column;
+      align-items: center;
+    }
+    .arret__oeuvre {
+      grid-template-columns: 1fr;
+    }
+    .arret__art {
+      max-width: 14rem;
+    }
+    .arret__clavier {
+      display: none;
+    }
+  }
+</style>

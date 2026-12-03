@@ -1,0 +1,122 @@
+---
+import Base from '../../layouts/Base.astro';
+import OeuvreCard from '../../components/OeuvreCard.astro';
+import Artefact from '../../components/Artefact.astro';
+import { SALLES, type Salle } from '../../data/salles';
+import { oeuvresDeLaSalle } from '../../lib/oeuvres';
+
+export function getStaticPaths() {
+  return SALLES.map((salle, i) => ({
+    params: { slug: salle.slug },
+    props: { salle, precedente: SALLES[i - 1] ?? null, suivante: SALLES[i + 1] ?? null },
+  }));
+}
+
+interface Props {
+  salle: Salle;
+  precedente: Salle | null;
+  suivante: Salle | null;
+}
+const { salle, precedente, suivante } = Astro.props;
+const oeuvres = await oeuvresDeLaSalle(salle.slug);
+const archives = oeuvres.filter((o) => o.data.statut === 'archive').length;
+---
+
+<Base titre={`Salle ${salle.numero} — ${salle.nom}`} description={`${salle.accroche} ${salle.intro.slice(0, 110)}…`}>
+  <header class="salle-tete wrap">
+    <p class="salle-tete__num display outline" aria-hidden="true">{salle.numero}</p>
+    <div class="salle-tete__texte">
+      <p class="label">(Salle {salle.numero}) {oeuvres.length} œuvres · {archives} archives · {oeuvres.length - archives} souvenirs du futur</p>
+      <h1 class="display">{salle.nom}</h1>
+      <p class="salle-tete__accroche serif">{salle.accroche}</p>
+      <p class="salle-tete__intro">{salle.intro}</p>
+    </div>
+    <div class="salle-tete__art" aria-hidden="true">
+      <Artefact graine={`salle-${salle.slug}`} motif={salle.slug} taille="l" />
+    </div>
+  </header>
+
+  <section class="wrap salle-oeuvres cv" aria-labelledby="oeuvres-titre">
+    <div class="section-head">
+      <h2 id="oeuvres-titre" class="label">(Les œuvres) Par ordre chronologique</h2>
+      <a class="label" href="/collection">Toute la collection <span class="arrow" aria-hidden="true">↗</span></a>
+    </div>
+    <div class="grille-oeuvres">
+      {oeuvres.map((o) => <OeuvreCard oeuvre={o} taille="m" />)}
+    </div>
+  </section>
+
+  <nav class="wrap" aria-label="Salles voisines">
+    <div class="voisins">
+      {
+        precedente && (
+          <a href={`/salles/${precedente.slug}`} class="precedent">
+            <span class="label">← Salle {precedente.numero}</span>
+            <span class="display">{precedente.nomCourt}</span>
+          </a>
+        )
+      }
+      {
+        suivante && (
+          <a href={`/salles/${suivante.slug}`} class="suivant">
+            <span class="label">Salle {suivante.numero} →</span>
+            <span class="display">{suivante.nomCourt}</span>
+          </a>
+        )
+      }
+    </div>
+  </nav>
+</Base>
+
+<style>
+  .salle-tete {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 1.5rem clamp(1rem, 2vw, 2rem);
+    padding-block: clamp(2rem, 5vw, 4rem) clamp(3rem, 6vw, 5rem);
+  }
+  .salle-tete__num {
+    grid-column: 1 / -1;
+    font-size: clamp(8rem, 30vw, 28rem);
+    line-height: 0.78;
+  }
+  .salle-tete__texte {
+    grid-column: 1 / span 8;
+    display: grid;
+    gap: 1.2rem;
+    align-content: start;
+  }
+  .salle-tete h1 {
+    font-size: clamp(3rem, 8vw, 8.5rem);
+  }
+  .salle-tete__accroche {
+    font-size: clamp(1.6rem, 3vw, 2.6rem);
+    line-height: 1.1;
+  }
+  .salle-tete__intro {
+    max-width: 60ch;
+    font-size: 1.12rem;
+  }
+  .salle-tete__art {
+    grid-column: 9 / -1;
+    align-self: end;
+    max-width: 22rem;
+    width: 100%;
+    justify-self: end;
+    color: var(--ink);
+  }
+  .salle-oeuvres {
+    padding-bottom: clamp(3rem, 7vw, 6rem);
+  }
+  @media (max-width: 56rem) {
+    .salle-tete__texte,
+    .salle-tete__art {
+      grid-column: 1 / -1;
+    }
+    .salle-tete__art {
+      max-width: 12rem;
+      justify-self: start;
+    }
+  }
+</style>

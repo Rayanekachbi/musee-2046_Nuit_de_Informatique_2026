@@ -1,0 +1,196 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Artefact from '../../components/Artefact.astro';
+import Badge from '../../components/Badge.astro';
+import RaviverButton from '../../components/RaviverButton.astro';
+import { salleParSlug } from '../../data/salles';
+import { labelArtefact, numeroInventaire, toutesLesOeuvres, type Oeuvre } from '../../lib/oeuvres';
+
+export async function getStaticPaths() {
+  const oeuvres = await toutesLesOeuvres();
+  return oeuvres.map((oeuvre, i) => ({
+    params: { slug: oeuvre.id },
+    props: { oeuvre, precedente: oeuvres[i - 1] ?? null, suivante: oeuvres[i + 1] ?? null },
+  }));
+}
+
+interface Props {
+  oeuvre: Oeuvre;
+  precedente: Oeuvre | null;
+  suivante: Oeuvre | null;
+}
+const { oeuvre, precedente, suivante } = Astro.props;
+const { titre, sousTitre, annee, statut, salle: salleSlug, qui, ou, resume } = oeuvre.data;
+const salle = salleParSlug(salleSlug)!;
+const numero = await numeroInventaire(oeuvre);
+const { Content } = await render(oeuvre);
+const legende = `Artefact génératif, calculé à partir du nom de l'œuvre. ${statut === 'futur' ? 'Trait en pointillés : la mémoire est incertaine.' : 'Trait plein : archive vérifiée.'} Sa netteté dépend du nombre de visiteurs qui l'ont ravivé.`;
+---
+
+<Base titre={titre} description={resume}>
+  <article class="oeuvre wrap">
+    <div class="oeuvre__gauche">
+      <div class="oeuvre__art" data-nettete-cible>
+        <Artefact
+          graine={oeuvre.id}
+          motif={salleSlug}
+          futur={statut === 'futur'}
+          taille="l"
+          label={labelArtefact(titre)}
+          vt={`art-${oeuvre.id}`}
+        />
+      </div>
+      <p class="oeuvre__legende">{legende}</p>
+    </div>
+
+    <div class="oeuvre__droite">
+      <p class="label">
+        (<a href={`/salles/${salle.slug}`}>Salle {salle.numero} — {salle.nomCourt}</a> · N° {numero})
+      </p>
+      <h1 class="oeuvre__titre display">{titre}</h1>
+      <p class="oeuvre__sous">{sousTitre}</p>
+      <p class="oeuvre__annee display outline" aria-hidden="true">{annee}</p>
+      <Badge statut={statut} />
+
+      <dl class="oeuvre__meta">
+        <div><dt class="label">Qui</dt><dd>{qui}</dd></div>
+        <div><dt class="label">Où</dt><dd>{ou}</dd></div>
+        <div><dt class="label">Quand</dt><dd>{annee}</dd></div>
+      </dl>
+
+      <div class="oeuvre__corps prose">
+        <Content />
+      </div>
+
+      <RaviverButton slug={oeuvre.id} />
+
+      <nav class="voisins" aria-label="Œuvres voisines dans le temps">
+        {
+          precedente && (
+            <a href={`/oeuvres/${precedente.id}`} class="precedent">
+              <span class="label">← {precedente.data.annee}</span>
+              <span class="display">{precedente.data.titre}</span>
+            </a>
+          )
+        }
+        {
+          suivante && (
+            <a href={`/oeuvres/${suivante.id}`} class="suivant">
+              <span class="label">{suivante.data.annee} →</span>
+              <span class="display">{suivante.data.titre}</span>
+            </a>
+          )
+        }
+      </nav>
+    </div>
+  </article>
+</Base>
+
+<style>
+  .oeuvre {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 2rem clamp(1rem, 3vw, 3rem);
+    padding-block: clamp(2rem, 5vw, 4rem);
+  }
+  .oeuvre__gauche {
+    grid-column: 1 / span 5;
+    position: sticky;
+    top: calc(var(--header-h) + 1.5rem);
+    align-self: start;
+    display: grid;
+    gap: 1rem;
+  }
+  .oeuvre__art {
+    aspect-ratio: 1;
+    padding: 8%;
+    border-radius: 1rem;
+    background: var(--paper-2);
+    color: var(--ink);
+    transition: --nettete 1.4s var(--ease);
+  }
+  /* Netteté : opacité + masque dégradé depuis les bords (un seul élément, pas de flou) */
+  .oeuvre__art :global(.art) {
+    view-transition-name: var(--vt);
+    opacity: var(--nettete);
+    -webkit-mask-image: radial-gradient(circle, #000 calc(var(--nettete) * 70%), transparent calc(var(--nettete) * 70% + 30%));
+    mask-image: radial-gradient(circle, #000 calc(var(--nettete) * 70%), transparent calc(var(--nettete) * 70% + 30%));
+  }
+  .oeuvre__legende {
+    font-size: 0.85rem;
+    color: var(--ink-soft);
+    max-width: 44ch;
+  }
+  .oeuvre__droite {
+    grid-column: 7 / -1;
+    display: grid;
+    gap: 1.4rem;
+    align-content: start;
+    justify-items: start;
+  }
+  .oeuvre__titre {
+    font-size: clamp(3rem, 7vw, 7.5rem);
+  }
+  .oeuvre__sous {
+    font-family: var(--f-accent);
+    font-style: italic;
+    font-size: clamp(1.5rem, 2.4vw, 2.2rem);
+    line-height: 1.1;
+    margin-top: -0.4rem;
+  }
+  .oeuvre__annee {
+    font-size: clamp(5rem, 13vw, 12rem);
+    line-height: 0.8;
+  }
+  .oeuvre__meta {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+    border-block: 1px solid var(--line);
+  }
+  .oeuvre__meta div {
+    padding: 0.9rem 1rem 0.9rem 0;
+  }
+  .oeuvre__meta div + div {
+    padding-left: 1rem;
+    border-left: 1px solid var(--line);
+  }
+  .oeuvre__meta dt {
+    color: var(--ink-soft);
+    margin-bottom: 0.3rem;
+  }
+  .oeuvre__meta dd {
+    font-weight: 500;
+    line-height: 1.35;
+  }
+  .oeuvre__corps {
+    font-size: 1.08rem;
+  }
+  .oeuvre__corps :global(h2:first-child) {
+    margin-top: 0.5rem;
+  }
+  .oeuvre .voisins {
+    width: 100%;
+  }
+  @media (max-width: 56rem) {
+    .oeuvre__gauche,
+    .oeuvre__droite {
+      grid-column: 1 / -1;
+    }
+    .oeuvre__gauche {
+      position: static;
+      max-width: 26rem;
+    }
+  }
+  @media (max-width: 34rem) {
+    .oeuvre__meta {
+      grid-template-columns: 1fr;
+    }
+    .oeuvre__meta div + div {
+      padding-left: 0;
+      border-left: 0;
+      border-top: 1px solid var(--line);
+    }
+  }
+</style>
