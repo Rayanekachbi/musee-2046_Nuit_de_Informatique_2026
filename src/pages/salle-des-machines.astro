@@ -1,0 +1,441 @@
+---
+import Base from '../layouts/Base.astro';
+import budget from '../data/budget.json';
+import { formatParis } from '../lib/time';
+
+const B = budget.budgets;
+const S = budget.statique;
+const nav = budget.navigateur as null | {
+  pages: { page: string; tasJsMo: number; memoirePageMo: number | null; processusRenduMo: number | null; noeuds: number | null }[];
+  tasJsMaxMo: number;
+  memoirePageMaxMo: number | null;
+  processusRenduMaxMo: number | null;
+  reprisDu?: string;
+};
+const srv = budget.serveur as null | { rssMo: number; tasMo: number; reprisDu?: string };
+const fr = (n: number) => String(n).replace('.', ',');
+
+const TECHNIQUES = [
+  {
+    titre: 'HTML statique, zéro framework',
+    texte:
+      "Les pages du musée sont générées une fois pour toutes au build par Astro : le navigateur reçoit du HTML prêt à afficher. Pas de virtual DOM, pas de bundle d'application à garder en mémoire.",
+    gain: `0 Ko de framework · ${fr(S.jsMaxGzKo)} Ko de JS au plus par page (gzip)`,
+  },
+  {
+    titre: 'Animations sans JavaScript',
+    texte:
+      "Le compteur d'années, les révélations et le manifeste qui passe du gris à l'encre suivent le défilement en CSS pur (animation-timeline, @property). Aucun écouteur de scroll ne tourne en tâche de fond.",
+    gain: '0 écouteur de scroll',
+  },
+  {
+    titre: 'Transform et opacity seulement',
+    texte:
+      "Toutes les animations ne touchent que transform et opacity, que la carte graphique compose sans recalculer la page. will-change n'est posé que sur la vignette survolée, le temps du survol : chaque calque coûte de la mémoire GPU.",
+    gain: 'aucun recalcul de mise en page pendant une animation',
+  },
+  {
+    titre: 'content-visibility',
+    texte:
+      'Les grilles, la frise et les sections lointaines portent content-visibility: auto. Le navigateur ne calcule ni la mise en page ni le dessin de ce qui est hors écran.',
+    gain: 'rendu différé de tout ce qui est hors écran',
+  },
+  {
+    titre: 'Des SVG plutôt que des images',
+    texte:
+      "Les 45 artefacts sont calculés au build à partir du nom de chaque œuvre, en quelques tracés SVG regroupés. Rien à décoder, aucune texture bitmap en mémoire, un dessin net à toutes les tailles.",
+    gain: `${S.imagesMatricielles} image matricielle · 5 éléments SVG au plus par artefact`,
+  },
+  {
+    titre: 'Polices sobres',
+    texte:
+      'Trois fichiers woff2 auto-hébergés, sous-ensemble latin seulement, en font-display: swap. La police des titres est préchargée pour éviter un saut de mise en page.',
+    gain: `${S.policesFichiers} fichiers · ${fr(S.policesKo)} Ko au total`,
+  },
+  {
+    titre: 'Des pages, pas une SPA',
+    texte:
+      "Chaque navigation repart d'une page neuve : la mémoire de la précédente est libérée. La visite guidée a une page par arrêt, et les transitions sont des View Transitions en CSS, sans routeur JavaScript.",
+    gain: 'mémoire remise à zéro à chaque page',
+  },
+  {
+    titre: 'Hygiène JavaScript',
+    texte:
+      "Écouteurs passifs, un seul requestAnimationFrame actif, minuteurs en pause quand l'onglet est caché, AbortController pour retirer les écouteurs. Le journal navigateur est plafonné à 20 entrées et le preloader quitte le DOM dès qu'il a fini.",
+    gain: 'aucune file sans limite',
+  },
+  {
+    titre: 'Données à la demande',
+    texte:
+      "Un seul fetch JSON charge tous les compteurs « ravivé », avec 30 secondes de cache HTTP. L'administration pagine par 50 et l'export du journal est lu en flux, ligne par ligne.",
+    gain: '1 requête API par page · mémoire constante à l’export',
+  },
+  {
+    titre: 'Un serveur sobre',
+    texte:
+      'SQLite tourne dans le processus de Node : pas de second serveur de base de données. Tas V8 plafonné à 128 Mo, corps de requête à 1 Mo, rate limiter à 5 000 clés, mémoire surveillée toutes les 60 secondes.',
+    gain: srv ? `${fr(srv.rssMo)} Mo de RSS mesurés` : 'RSS surveillée en continu',
+  },
+  {
+    titre: 'Cache HTTP agressif',
+    texte:
+      "Les CSS, JS et polices ont un nom qui change à chaque version : ils sont servis avec un cache d'un an, immutable. Le navigateur ne les retélécharge ni ne les réanalyse d'une page à l'autre.",
+    gain: '0 retéléchargement entre deux pages',
+  },
+  {
+    titre: 'Mode Confort',
+    texte:
+      "Le bouton « Aa » coupe toutes les animations, comme le réglage « réduire les animations » du système. Le navigateur a encore moins de travail, et la lecture devient plus calme.",
+    gain: '0 animation en cours',
+  },
+];
+
+const LIGNES = [
+  ['HTML par page (le plus lourd)', `< ${B.htmlKo} Ko`, `${fr(S.htmlMaxKo)} Ko (${S.htmlMaxPage})`, S.htmlMaxKo < B.htmlKo],
+  ['CSS total (gzip)', `< ${B.cssGzKo} Ko`, `${fr(S.cssTotalGzKo)} Ko`, S.cssTotalGzKo < B.cssGzKo],
+  ['JS par page (gzip, hors admin)', `< ${B.jsGzKo} Ko`, `${fr(S.jsMaxGzKo)} Ko au plus`, S.jsMaxGzKo < B.jsGzKo],
+  ['Polices', `≤ ${B.policesFichiers} woff2, < ${B.policesKo} Ko`, `${S.policesFichiers} fichiers, ${fr(S.policesKo)} Ko`, S.policesFichiers <= B.policesFichiers && S.policesKo < B.policesKo],
+  ['Nœuds DOM par page', `< ${B.noeuds}`, `${S.noeudsMax} au plus (${S.noeudsMaxPage})`, S.noeudsMax < B.noeuds],
+  ['Images matricielles', '0', String(S.imagesMatricielles), S.imagesMatricielles === 0],
+  ['Requêtes externes', '0', String(S.requetesExternes), S.requetesExternes === 0],
+  ...(nav
+    ? [
+        ['Tas JavaScript du navigateur', `< ${B.tasJsMo} Mo`, `${fr(nav.tasJsMaxMo)} Mo au plus`, nav.tasJsMaxMo < B.tasJsMo],
+        ...(nav.processusRenduMaxMo
+          ? [['Onglet complet (processus de rendu)', `< ${B.ongletMo} Mo (objectif ~100)`, `${fr(nav.processusRenduMaxMo)} Mo au plus`, nav.processusRenduMaxMo < B.ongletMo]]
+          : []),
+      ]
+    : []),
+  ...(srv ? [['Mémoire du serveur Node (RSS)', `< ${B.serveurMo} Mo`, `${fr(srv.rssMo)} Mo`, srv.rssMo < B.serveurMo]] : []),
+] as [string, string, string, boolean][];
+---
+
+<Base titre="Salle des machines" description="Défi « Prends tes ailes » : comment le Musée 2046 tient sous 300 Mo de mémoire, mesures à l'appui.">
+  <header class="page-tete wrap machines-tete">
+    <p class="label">(Salle des machines) Défi Red Bull · « Prends tes ailes ! »</p>
+    <h1 class="display">Prends tes ailes</h1>
+    <p class="lead">
+      Un musée entier, ses animations et sa visite guidée, pour moins de <strong>300 Mo</strong> de mémoire. Voici comment,
+      et les mesures pour le vérifier.
+    </p>
+  </header>
+
+  <section class="wrap direct dark" aria-labelledby="direct-titre">
+    <div class="section-head">
+      <h2 id="direct-titre" class="label">(En direct) Ce que votre navigateur mesure maintenant</h2>
+      <button class="btn" type="button" data-mesurer>Mesurer maintenant</button>
+    </div>
+    <div class="direct__grille">
+      <div class="direct__jauge">
+        <p class="direct__valeur display"><span data-direct-val>—</span><span class="direct__unite"> Mo</span></p>
+        <div class="direct__barre" aria-hidden="true"><span data-direct-rempli></span></div>
+        <p class="label direct__legende"><span data-direct-methode>Mesure en cours…</span> · budget 300 Mo</p>
+      </div>
+      <dl class="direct__serveur">
+        <div><dt class="label">Serveur · mémoire RSS</dt><dd class="display" data-srv-rss>—</dd></div>
+        <div><dt class="label">Serveur · tas JavaScript</dt><dd class="display" data-srv-tas>—</dd></div>
+        <div><dt class="label">Base SQLite</dt><dd class="display" data-srv-base>—</dd></div>
+      </dl>
+    </div>
+    <p class="direct__note">
+      La valeur affichée est celle que le navigateur mesure lui-même (<code>measureUserAgentSpecificMemory</code> quand la page
+      est isolée, sinon <code>performance.memory</code> de Chrome). Le serveur répond via <a href="/api/health">/api/health</a>.
+    </p>
+  </section>
+
+  <section class="wrap section" aria-labelledby="techniques-titre">
+    <div class="section-head">
+      <h2 id="techniques-titre" class="label">(12 techniques) Ce qui allège le musée</h2>
+    </div>
+    <ol class="techniques" role="list">
+      {
+        TECHNIQUES.map((t, i) => (
+          <li class="technique">
+            <span class="technique__num label">{String(i + 1).padStart(2, '0')}</span>
+            <h3 class="technique__titre display">{t.titre}</h3>
+            <p class="technique__texte">{t.texte}</p>
+            <p class="technique__gain label">{t.gain}</p>
+          </li>
+        ))
+      }
+    </ol>
+  </section>
+
+  <section class="wrap section cv" aria-labelledby="budget-titre">
+    <div class="section-head">
+      <h2 id="budget-titre" class="label">(Le budget) Mesuré par <code>npm run budget</code></h2>
+      <p class="label muted">Mesuré le {formatParis(budget.mesureLe)}</p>
+    </div>
+    <div class="tableau">
+      <table>
+        <caption class="sr-only">Budgets de poids et de mémoire, et valeurs mesurées</caption>
+        <thead>
+          <tr><th scope="col">Mesure</th><th scope="col">Budget</th><th scope="col">Mesuré</th><th scope="col">Tenu ?</th></tr>
+        </thead>
+        <tbody>
+          {
+            LIGNES.map(([nom, b, v, ok]) => (
+              <tr>
+                <th scope="row">{nom}</th>
+                <td>{b}</td>
+                <td class="tabular">{v}</td>
+                <td>{ok ? <span class="ok">✔ oui</span> : <span class="ko">✖ non</span>}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+    {
+      nav && (
+        <details class="details">
+          <summary>Détail par page (Chrome sans tête, cache de navigation désactivé)</summary>
+          <div class="tableau">
+            <table>
+              <thead>
+                <tr><th scope="col">Page</th><th scope="col">Tas JS</th><th scope="col">Mémoire de la page</th><th scope="col">Processus de rendu</th><th scope="col">Nœuds</th></tr>
+              </thead>
+              <tbody>
+                {nav.pages.map((p) => (
+                  <tr>
+                    <th scope="row">{p.page}</th>
+                    <td class="tabular">{fr(p.tasJsMo)} Mo</td>
+                    <td class="tabular">{p.memoirePageMo != null ? `${fr(p.memoirePageMo)} Mo` : '—'}</td>
+                    <td class="tabular">{p.processusRenduMo != null ? `${fr(p.processusRenduMo)} Mo` : '—'}</td>
+                    <td class="tabular">{p.noeuds ?? '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p class="muted">
+            « Processus de rendu » : mémoire résidente de tout le processus qui affiche l'onglet (moteur, polices, composition).
+            « Mémoire de la page » : JavaScript et DOM propres à la page, mesurés par le navigateur.
+          </p>
+        </details>
+      )
+    }
+  </section>
+
+  <section class="wrap section cv" aria-labelledby="verifier-titre">
+    <div class="verifier">
+      <h2 id="verifier-titre" class="display">Comment vérifier vous-même</h2>
+      <ol class="prose">
+        <li>Dans Chrome : menu <strong>⋮</strong> → <strong>Plus d'outils</strong> → <strong>Gestionnaire de tâches</strong>, puis regardez la colonne « Empreinte mémoire » de l'onglet du musée.</li>
+        <li>Dans les DevTools : onglet <strong>Memory</strong> → <strong>Heap snapshot</strong> → « Take snapshot » : la taille du tas JavaScript s'affiche en haut à gauche.</li>
+        <li>Dans le projet : <code>npm start</code>, puis <code>npm run budget</code> dans un autre terminal. Le script mesure le build, la mémoire du serveur et, si Chrome est installé, celle de chaque page.</li>
+      </ol>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { mesureRapide, mesurerMemoire } from '../lib/memoire-client';
+
+  const val = document.querySelector<HTMLElement>('[data-direct-val]');
+  const rempli = document.querySelector<HTMLElement>('[data-direct-rempli]');
+  const methode = document.querySelector<HTMLElement>('[data-direct-methode]');
+  const NOMS: Record<string, string> = {
+    measureUserAgentSpecificMemory: 'measureUserAgentSpecificMemory (précis)',
+    'performance.memory': 'performance.memory (tas JavaScript, Chrome)',
+  };
+  const afficher = (mo: number, m: string) => {
+    if (!val || !rempli || !methode) return;
+    val.textContent = mo < 10 ? mo.toFixed(1).replace('.', ',') : String(Math.round(mo));
+    rempli.style.transform = `scaleX(${Math.min(1, mo / 300).toFixed(3)})`;
+    methode.textContent = NOMS[m] ?? m;
+  };
+  document.addEventListener('musee:memoire', (e) => {
+    const d = (e as CustomEvent<{ mo: number; methode: string }>).detail;
+    afficher(d.mo, d.methode);
+  });
+  const mesurer = async () => {
+    const rapide = mesureRapide();
+    if (rapide && methode?.textContent?.startsWith('Mesure en cours')) afficher(rapide.octets / 1048576, rapide.methode);
+    const m = await mesurerMemoire();
+    if (m) afficher(m.octets / 1048576, m.methode);
+    else if (methode) methode.textContent = 'Mesure disponible sous Chrome et Edge';
+  };
+  document.querySelector('[data-mesurer]')?.addEventListener('click', mesurer);
+  mesurer();
+
+  // Mémoire du serveur toutes les 10 s, en pause quand l'onglet est caché
+  const rss = document.querySelector<HTMLElement>('[data-srv-rss]');
+  const tas = document.querySelector<HTMLElement>('[data-srv-tas]');
+  const base = document.querySelector<HTMLElement>('[data-srv-base]');
+  let minuteur = 0;
+  const serveur = async () => {
+    try {
+      const r = await fetch('/api/health', { cache: 'no-store' });
+      const j = await r.json();
+      if (rss) rss.textContent = `${String(j.memoire.rssMo).replace('.', ',')} Mo`;
+      if (tas) tas.textContent = `${String(j.memoire.heapUtiliseMo).replace('.', ',')} Mo`;
+      if (base) base.textContent = j.base.ok ? `OK · ${String(j.base.latenceMs).replace('.', ',')} ms` : 'en panne';
+    } catch {
+      if (rss) rss.textContent = 'injoignable';
+    }
+  };
+  const lancer = () => {
+    clearInterval(minuteur);
+    serveur();
+    minuteur = window.setInterval(serveur, 10000);
+  };
+  document.addEventListener('visibilitychange', () => (document.hidden ? clearInterval(minuteur) : lancer()));
+  lancer();
+</script>
+
+<style>
+  .machines-tete h1 {
+    font-size: clamp(3.5rem, 15vw, 15rem);
+  }
+  .direct {
+    padding-block: clamp(2.5rem, 6vw, 5rem);
+    display: grid;
+    gap: 2rem;
+  }
+  .direct__grille {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: 2rem clamp(1.5rem, 4vw, 4rem);
+    align-items: end;
+  }
+  .direct__valeur {
+    font-size: clamp(5rem, 16vw, 14rem);
+    line-height: 0.8;
+  }
+  .direct__unite {
+    font-size: 0.3em;
+    color: var(--accent);
+  }
+  .direct__barre {
+    height: 0.6rem;
+    margin-block: 1.2rem 0.8rem;
+    border-radius: var(--pill);
+    background: var(--rule);
+    overflow: hidden;
+  }
+  .direct__barre span {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+    transition: transform 0.8s var(--ease);
+  }
+  .direct__serveur {
+    display: grid;
+    gap: 1.2rem;
+  }
+  .direct__serveur dd {
+    font-size: clamp(2rem, 4vw, 3.2rem);
+  }
+  .direct__note {
+    color: var(--muted);
+    max-width: 70ch;
+  }
+  .direct code,
+  .section code {
+    font-size: 0.9em;
+  }
+  .techniques {
+    display: grid;
+  }
+  .technique {
+    display: grid;
+    grid-template-columns: 4rem minmax(0, 5fr) minmax(0, 6fr);
+    grid-template-areas: 'num titre texte' 'num titre gain';
+    gap: 0.4rem clamp(1rem, 3vw, 3rem);
+    padding-block: 1.6rem;
+    border-top: 1px solid var(--line);
+  }
+  .technique:last-child {
+    border-bottom: 1px solid var(--line);
+  }
+  .technique__num {
+    grid-area: num;
+  }
+  .technique__titre {
+    grid-area: titre;
+    font-size: clamp(2rem, 4vw, 3.6rem);
+  }
+  .technique__texte {
+    grid-area: texte;
+    max-width: 60ch;
+  }
+  .technique__gain {
+    grid-area: gain;
+    color: var(--ink);
+    display: inline-flex;
+    gap: 0.5rem;
+    align-items: center;
+  }
+  .technique__gain::before {
+    content: '';
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+  .tableau {
+    overflow-x: auto;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  th,
+  td {
+    padding: 0.8rem 1rem 0.8rem 0;
+    text-align: left;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  thead th {
+    font-size: var(--fs-label);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+  tbody th {
+    font-weight: 600;
+  }
+  .ok {
+    color: var(--ok);
+    font-weight: 700;
+  }
+  .ko {
+    color: #a3260a;
+    font-weight: 700;
+  }
+  .details {
+    margin-top: 1.5rem;
+    display: grid;
+    gap: 1rem;
+  }
+  .details summary {
+    cursor: pointer;
+    font-weight: 600;
+    min-height: 2.75rem;
+    display: flex;
+    align-items: center;
+  }
+  .verifier {
+    display: grid;
+    gap: 1.5rem;
+    padding: clamp(1.5rem, 4vw, 3rem);
+    border: 1px dashed var(--accent);
+    border-radius: 1rem;
+  }
+  .verifier h2 {
+    font-size: clamp(2.2rem, 5vw, 4.5rem);
+  }
+  @media (max-width: 56rem) {
+    .direct__grille {
+      grid-template-columns: 1fr;
+    }
+    .technique {
+      grid-template-columns: 2.5rem 1fr;
+      grid-template-areas: 'num titre' 'num texte' 'num gain';
+    }
+  }
+</style>

@@ -12,6 +12,12 @@ interface PerfEtendue extends Performance {
 
 let enCours: Promise<MesureMemoire | null> | null = null;
 
+/** Valeur instantanée (tas JS, Chrome) en attendant la mesure précise, qui peut prendre plusieurs secondes */
+export function mesureRapide(): MesureMemoire | null {
+  const perf = performance as PerfEtendue;
+  return perf.memory?.usedJSHeapSize ? { octets: perf.memory.usedJSHeapSize, methode: 'performance.memory' } : null;
+}
+
 export function mesurerMemoire(): Promise<MesureMemoire | null> {
   if (enCours) return enCours;
   const perf = performance as PerfEtendue;

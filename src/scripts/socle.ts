@@ -1,6 +1,6 @@
 // Comportements communs à toutes les pages, regroupés dans un seul module mis en cache :
 // repli command/commandfor, widget « souvenirs restants », mode Confort, menu, jauge mémoire, signalement.
-import { mesurerMemoire } from '../lib/memoire-client';
+import { mesureRapide, mesurerMemoire } from '../lib/memoire-client';
 
 const racine = document.documentElement;
 
@@ -80,7 +80,14 @@ if (!('command' in HTMLButtonElement.prototype)) {
   const rempli = document.querySelector<HTMLElement>('[data-jauge-rempli]');
   let averti = false;
   const tick = async () => {
+    // Première valeur instantanée, remplacée par la mesure précise quand elle arrive
+    const rapide = mesureRapide();
+    if (rapide && val && !val.dataset.mesure) {
+      const r = rapide.octets / 1048576;
+      val.textContent = `${r < 10 ? r.toFixed(1).replace('.', ',') : Math.round(r)} Mo`;
+    }
     const m = await mesurerMemoire();
+    if (val) val.dataset.mesure = '1';
     if (!val || !rempli) return;
     if (m === null) {
       val.textContent = 'mesure disponible sous Chrome';
