@@ -207,6 +207,6 @@ Les écarts au cahier des charges et leurs raisons sont listés dans **`DECISION
 
 ## 9. Ce qu'il faut personnaliser
 
-1. **`src/config.ts`** : remplacez `NOM_EQUIPE`, `Prénom 1/2/3`, `ÉCOLE` et `À compléter` (hébergeur, affiché dans les mentions légales).
+1. **`src/config.ts`** : nom de l'équipe, membres (liste facultative, masquée si vide), établissement et hébergeur (affichés dans le pied de page, À propos et les mentions légales).
 2. **`.env`** : `ADMIN_PASSWORD`, `SESSION_SECRET` (`openssl rand -hex 32`) et `IP_SALT`.
 3. Relancez `npm run build`.

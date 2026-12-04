@@ -13,8 +13,7 @@ import { EQUIPE } from '../config';
     <section class="prose">
       <h2>Éditeur</h2>
       <p>
-        Site réalisé par l'équipe <strong>{EQUIPE.nom}</strong> ({EQUIPE.ecole}) dans le cadre de la Nuit de l'Info 2026.
-        Membres : {EQUIPE.membres.join(', ')}.
+        Site réalisé par l'équipe <strong>{EQUIPE.nom}</strong> ({EQUIPE.ecole}) dans le cadre de la Nuit de l'Info 2026.{EQUIPE.membres.length > 0 && ` Membres : ${EQUIPE.membres.join(', ')}.`}
       </p>
 
       <h2>Hébergement</h2>

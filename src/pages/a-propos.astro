@@ -70,9 +70,11 @@ const SOURCES = [
       <p>
         Équipe <strong>{EQUIPE.nom}</strong>, {EQUIPE.ecole}, pour la 20e édition de la Nuit de l'Info.
       </p>
-      <ul>
-        {EQUIPE.membres.map((m) => <li>{m}</li>)}
-      </ul>
+      {EQUIPE.membres.length > 0 && (
+        <ul>
+          {EQUIPE.membres.map((m) => <li>{m}</li>)}
+        </ul>
+      )}
     </div>
   </section>
 

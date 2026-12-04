@@ -1,5 +1,10 @@
-// Équipe : valeurs à remplacer (voir README, section « Ce qu'il faut personnaliser »)
-export const EQUIPE = { nom: "NOM_EQUIPE", membres: ["Prénom 1", "Prénom 2", "Prénom 3"], ecole: "ÉCOLE", hebergeur: "À compléter" };
+// Équipe (voir README, section « Ce qu'il faut personnaliser »)
+export const EQUIPE: { nom: string; membres: string[]; ecole: string; hebergeur: string } = {
+  nom: "SLAYYY QUEEN 💅🫦👑 CLOCK IT 💍 SPILL THE TEA GIRLLL ☕️ PERIOD.",
+  membres: [], // liste facultative : rien n'est affiché si elle est vide
+  ecole: "Université Paris Nanterre, Master 1 MIAGE APP",
+  hebergeur: "Render (render.com), région Francfort (Allemagne).",
+};
 
 export const SITE = {
   nom: 'Musée 2046',
