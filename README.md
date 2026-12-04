@@ -69,6 +69,15 @@ docker compose exec musee node scripts/seed-logs.mjs   # facultatif : la démo d
 
 **Sans Docker** : `npm ci && npm run build && npm start`, derrière un gestionnaire de processus (systemd, pm2).
 
+**Sur Render (démo gratuite, fichier `render.yaml` fourni)** :
+
+1. Poussez le dépôt sur GitHub.
+2. Sur render.com : **New + → Blueprint**, choisissez le dépôt ; Render lit `render.yaml`.
+3. Saisissez `ADMIN_PASSWORD` (un mot de passe **de démonstration**, il sera donné au jury) et, si vous voulez, `SITE_URL` ; `SESSION_SECRET` et `IP_SALT` sont générés automatiquement.
+4. Après le déploiement, le site est en ligne sur `https://<nom>.onrender.com` (admin : `/admin`).
+
+Limites de l'offre gratuite : disque non persistant et mise en veille après 15 minutes sans visite (premier chargement d'environ 30 s au réveil). La base repart donc de zéro à chaque démarrage : `npm run start:render` relance automatiquement `seed:logs` avant le serveur, si bien que `/admin` raconte toujours l'incident « d'hier 15h45 ». Pour garder les données, prenez une offre avec disque persistant ou un VPS (Docker ci-dessus).
+
 **HTTPS avec Caddy** (certificat automatique), en 5 lignes dans le `Caddyfile` :
 
 ```

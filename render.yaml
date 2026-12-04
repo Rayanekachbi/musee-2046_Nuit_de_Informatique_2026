@@ -1,0 +1,38 @@
+# Déploiement sur Render (Blueprint) : New + → Blueprint → choisir ce dépôt.
+# Offre gratuite : disque non persistant et mise en veille après 15 min sans visite.
+# La base SQLite repart donc de zéro à chaque démarrage, et le scénario de démo des logs
+# est recréé automatiquement (npm run start:render = seed:logs puis start).
+services:
+  - type: web
+    name: musee-2046
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci && npm run build
+    startCommand: npm run start:render
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      # Version de Node exigée par Astro 7 (identique à .node-version)
+      - key: NODE_VERSION
+        value: 22.23.5
+      - key: HOST
+        value: 0.0.0.0
+      # Render place un proxy devant l'application : l'IP réelle du visiteur est dans X-Forwarded-For
+      - key: TRUST_PROXY
+        value: "true"
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: LOG_RETENTION_DAYS
+        value: "30"
+      # Mot de passe de DÉMONSTRATION pour le jury : à saisir dans le tableau de bord Render
+      - key: ADMIN_PASSWORD
+        sync: false
+      # Adresse publique, ex. https://musee-2046.onrender.com (facultatif)
+      - key: SITE_URL
+        sync: false
+      # Secrets générés par Render
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: IP_SALT
+        generateValue: true

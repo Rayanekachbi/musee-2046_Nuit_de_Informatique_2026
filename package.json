@@ -13,7 +13,8 @@
     "purge:logs": "node scripts/purge-logs.mjs",
     "budget": "node scripts/budget.mjs",
     "build:mesure": "astro build && node scripts/budget.mjs && astro build",
-    "astro": "astro"
+    "astro": "astro",
+    "start:render": "node scripts/seed-logs.mjs && node --max-old-space-size=128 server.mjs"
   },
   "dependencies": {
     "@astrojs/node": "^11.1.15",
