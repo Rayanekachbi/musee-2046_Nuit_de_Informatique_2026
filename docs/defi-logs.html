@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Musée 2046 — Défi « Un café, deux sucres, trois erreurs dans les logs »</title>
+<style>
+  @font-face { font-family: 'Anton'; src: url('../node_modules/@fontsource/anton/files/anton-latin-400-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'Space Grotesk'; font-weight: 300 700; src: url('../node_modules/@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2') format('woff2-variations'); }
+  @page { size: A4; margin: 16mm 15mm 16mm 15mm; }
+  :root { --encre: #0D0D0D; --doux: #57534D; --filet: #d6d1c8; --accent: #FF4A1C; --papier: #EFECE6; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'Space Grotesk', 'Segoe UI', sans-serif; font-size: 9.6pt; line-height: 1.45; color: var(--encre); }
+  h1, h2 { font-family: 'Anton', Impact, sans-serif; font-weight: 400; text-transform: uppercase; line-height: .95; margin: 0; }
+  h1 { font-size: 30pt; }
+  h2 { font-size: 15pt; margin: 16pt 0 6pt; padding-top: 6pt; border-top: 1.5pt solid var(--encre); break-after: avoid; }
+  h3 { font-size: 10pt; margin: 10pt 0 4pt; text-transform: uppercase; letter-spacing: .06em; break-after: avoid; }
+  p { margin: 0 0 6pt; }
+  ul, ol { margin: 0 0 6pt; padding-left: 14pt; }
+  li { margin-bottom: 2pt; }
+  code, pre { font-family: Consolas, 'Cascadia Code', monospace; font-size: 8.2pt; }
+  code { background: #f1eee8; padding: 0 2pt; border-radius: 2pt; }
+  pre.schema { font-size: 7.6pt; }
+  pre { background: #f6f4f0; border: .6pt solid var(--filet); padding: 7pt 8pt; border-radius: 4pt; white-space: pre; overflow: hidden; line-height: 1.32; margin: 0 0 8pt; break-inside: avoid; }
+  table { width: 100%; border-collapse: collapse; margin: 0 0 8pt; font-size: 8.6pt; }
+  th, td { text-align: left; vertical-align: top; padding: 3.5pt 5pt; border-bottom: .6pt solid var(--filet); }
+  thead th { font-size: 7.6pt; letter-spacing: .07em; text-transform: uppercase; color: var(--doux); border-bottom: 1pt solid var(--encre); }
+  tr { break-inside: avoid; }
+  td.f { white-space: nowrap; font-family: Consolas, monospace; font-size: 8pt; }
+  td.l { white-space: nowrap; color: var(--doux); }
+  .groupe td { background: var(--papier); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; font-size: 7.8pt; }
+  .tete { display: flex; justify-content: space-between; align-items: flex-end; gap: 16pt; padding-bottom: 8pt; border-bottom: 3pt solid var(--encre); }
+  .tete .meta { font-size: 8.4pt; color: var(--doux); text-align: right; }
+  .sur { font-size: 8pt; letter-spacing: .1em; text-transform: uppercase; color: var(--doux); margin-bottom: 4pt; }
+  .acces { display: grid; grid-template-columns: 1fr 1fr; gap: 6pt 16pt; margin: 10pt 0; padding: 9pt 11pt; border: 1.2pt solid var(--encre); border-radius: 5pt; }
+  .acces div span { display: block; font-size: 7.4pt; letter-spacing: .08em; text-transform: uppercase; color: var(--doux); }
+  .acces div b { font-weight: 600; word-break: break-all; }
+  .accroche { font-size: 11pt; line-height: 1.4; margin: 8pt 0; }
+  .note { font-size: 8.4pt; color: var(--doux); }
+  .etapes { counter-reset: e; list-style: none; padding: 0; }
+  .etapes li { counter-increment: e; padding-left: 20pt; position: relative; margin-bottom: 4pt; }
+  .etapes li::before { content: counter(e); position: absolute; left: 0; top: 0; width: 13pt; height: 13pt; border-radius: 50%; background: var(--encre); color: #fff; font-size: 7.5pt; font-weight: 700; display: grid; place-items: center; }
+  .deux { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14pt; }
+  .pied { margin-top: 14pt; padding-top: 6pt; border-top: .6pt solid var(--filet); font-size: 7.8pt; color: var(--doux); }
+  .saut { break-before: page; }
+  .accent { color: #B3300E; font-weight: 700; }
+</style>
+</head>
+<body>
+
+<header class="tete">
+  <div>
+    <p class="sur">Nuit de l'Info 2026 · Musée 2046 · documentation du défi</p>
+    <h1>Un café, deux sucres,<br>trois erreurs dans les logs</h1>
+  </div>
+  <div class="meta">
+    Équipe <b>SLAYYY QUEEN 💅🫦👑 CLOCK IT 💍 SPILL THE TEA GIRLLL ☕️ PERIOD.</b><br>
+    Université Paris Nanterre · Master 1 MIAGE APP
+  </div>
+</header>
+
+<div class="acces">
+  <div><span>Dépôt du projet</span><b>https://github.com/Rayanekachbi/musee-2046_Nuit_de_Informatique_2026</b></div>
+  <div><span>Démonstration (interface admin)</span><b>https://musee-2046-gv38.onrender.com/admin</b></div>
+  <div><span>Mot de passe de démonstration</span><b>change-moi-nuitdelinfo</b></div>
+  <div><span>À savoir</span>Hébergement gratuit : au premier accès, le serveur peut mettre ~30 s à se réveiller. Le scénario de démo est recréé à chaque démarrage.</div>
+</div>
+
+<p class="accroche">L'administrateur arrive à 10h30, ouvre <code>/admin</code>, et sait <b>en moins de trois minutes</b> ce qui a planté hier après son départ de 15h45 : quel composant est en cause, la piste probable, les visiteurs touchés. Il copie un rapport prêt à transmettre aux développeurs.</p>
+
+<p>La solution est intégrée au projet du sujet général (même dépôt). Les erreurs sont enregistrées <b>à huit niveaux</b> : navigateur, visiteurs, serveur web, API, base de données (SQL), authentification, contenu, services externes. Chacune est écrite <b>en base SQLite et dans un fichier JSONL de secours</b>, horodatée, regroupée avec ses semblables et accompagnée d'une <b>piste de diagnostic</b>. Un même identifiant de requête relie toutes les couches traversées.</p>
+
+<h2>1. Consulter les erreurs : la démo en 4 étapes</h2>
+<ol class="etapes">
+  <li><b>Le résumé du café</b> (<code>/admin</code>, période par défaut « Hier 15h45 ») : une phrase générée depuis les données donne la cause principale, ses répercussions et les signalements. Exemple obtenu : <i>« Depuis hier 15h45 : 148 erreurs, 14 avertissements. Cause principale : db, « SQLITE_CONSTRAINT_CHECK sur livre_or » (37 fois, de 16h07 à 16h40), avec des répercussions sur api:livre-or, serveur et front. 4 signalements de visiteurs entre 16h12 et 16h38. »</i> Suivent les chiffres clés, le top 5 des problèmes et un histogramme par heure.</li>
+  <li><b>« Ouvrir le problème n°1 »</b> : la fiche affiche la piste en grand, le nombre d'occurrences (et leur tendance sur 7 jours), puis la <b>chronologie corrélée</b> : même request-id (db → api → serveur), puis même session à ± 5 min (la page d'erreur vue par le visiteur, son signalement).</li>
+  <li><b>« Copier le rapport pour les devs »</b> : un Markdown prêt à coller (résumé, composant, occurrences, piste, request-id, chronologie, étapes probables, pile, contexte). Le problème passe ensuite en <i>transmis</i> avec une note.</li>
+  <li><b>Provoquer une panne en direct</b> (<code>/admin/chaos</code>) : erreur JS, promesse rejetée, ressource manquante, fetch en 500, SQL invalide, contrainte violée, base en lecture seule, requête lente, API externe en timeout, promesse rejetée côté serveur. Chaque bouton affiche le lien vers le log créé.</li>
+</ol>
+<p class="note">Autres écrans : <b>Journal</b> (<code>/admin/logs</code> : filtres par période, niveau minimum, composant, source, texte, request-id, session ; pagination par 50 ; rafraîchissement toutes les 10 s ; export CSV et JSON du filtre courant), <b>Problèmes</b> (regroupés par empreinte, avec statut ouvert / transmis / résolu / ignoré), <b>Santé</b> (base, mémoire, uptime, 5 dernières erreurs), <b>Modération</b>. Toutes les heures sont stockées en UTC et affichées à l'heure de Paris.</p>
+
+<h2>2. Architecture</h2>
+<pre class="schema">
+ NAVIGATEUR  « front »                          VISITEUR  « signalement »
+ erreurs JS, promesses rejetées, ressources,    « Signaler un problème » → référence REF-XXXXXX
+ fetch ≥ 500 (+ x-request-id), voix, mémoire    message + URL + heure + 10 dernières erreurs
+         │ sendBeacon, lots ≤ 20                          │
+         ▼                                                ▼
+ SERVEUR WEB   server.mjs (Express 5)     « serveur »     request-id · 404 · 5xx · lentes · crashs · RSS
+  └─ PAGES/API  middleware.ts, http.ts    « api:&lt;nom&gt; »    zod 400 · rate limit 429 · exception 500
+  └─ MÉTIER     login, souvenirs, chaos   « auth » « contenu » « externe »
+  └─ BASE SQL   db.ts (better-sqlite3)    « db »          code SQLite · requête · paramètres · durée
+                                  │
+                                  ▼
+           src/lib/logger-core.mjs : empreinte · piste de diagnostic · masquage
+                  │                                          │
+                  ▼                                          ▼
+     SQLite data/musee.db (table logs, 30 j)       logs/AAAA-MM-JJ.jsonl (secours, 14 j)
+                  │
+                  ▼
+     /admin : résumé du café · journal · fiches corrélées · problèmes · santé · chaos
+</pre>
+
+<h3>Anatomie d'un log (table <code>logs</code>, <code>db/schema.sql</code> l. 4–24)</h3>
+<table>
+  <thead><tr><th>Colonne</th><th>Contenu</th><th>Colonne</th><th>Contenu</th></tr></thead>
+  <tbody>
+    <tr><td class="f">ts</td><td>Date ISO 8601 en UTC (affichée à Paris)</td><td class="f">request_id</td><td>UUID posé par Express sur chaque requête</td></tr>
+    <tr><td class="f">level</td><td>debug, info, warn, error, fatal</td><td class="f">session_id</td><td>Identifiant aléatoire de la visite (cookie technique)</td></tr>
+    <tr><td class="f">component</td><td>front, signalement, serveur, api:&lt;nom&gt;, db, auth, contenu, externe</td><td class="f">method, url, status, duration_ms</td><td>La requête concernée et sa durée</td></tr>
+    <tr><td class="f">source</td><td>browser, server ou seed (démo)</td><td class="f">user_agent, ip_hash</td><td>Navigateur ; IP hachée avec un sel (jamais en clair)</td></tr>
+    <tr><td class="f">message</td><td>Message utile au diagnostic (≤ 1000 car.)</td><td class="f">stack</td><td>Pile d'appels (≤ 8 Ko)</td></tr>
+    <tr><td class="f">fingerprint</td><td>Empreinte du problème (regroupement)</td><td class="f">context</td><td>JSON : SQL, champs, longueurs… (≤ 4 Ko, secrets masqués)</td></tr>
+    <tr><td class="f">hint</td><td>Piste de diagnostic (26 règles)</td><td class="f">release</td><td>Version déployée (hash git)</td></tr>
+  </tbody>
+</table>
+<p class="note">Six index (date, niveau + date, composant + date, empreinte, request-id, session) rendent les filtres instantanés. La table <code>issue_status</code> (l. 26–30) garde le statut et la note de chaque problème.</p>
+
+<h2 class="saut">3. Où est le code : fichiers, lignes et rôle</h2>
+<table>
+  <thead><tr><th style="width:31%">Fichier</th><th style="width:10%">Lignes</th><th>Rôle dans l'enregistrement ou la transmission des erreurs</th></tr></thead>
+  <tbody>
+    <tr class="groupe"><td colspan="3">Cœur du journal (partagé par Express, Astro et les scripts)</td></tr>
+    <tr><td class="f">src/lib/logger-core.mjs</td><td class="l">217–238</td><td><code>log()</code> : point d'entrée unique ; écrit en base puis dans le fichier du jour ; <b>ne lève jamais d'exception</b>.</td></tr>
+    <tr><td class="f">src/lib/logger-core.mjs</td><td class="l">155–184</td><td><code>construire()</code> : horodatage UTC, niveau, troncatures, empreinte, piste, version.</td></tr>
+    <tr><td class="f">src/lib/logger-core.mjs</td><td class="l">186–214</td><td><code>insererEnBase()</code> (requête préparée une seule fois) et <code>ecrireFichier()</code> : <code>logs/AAAA-MM-JJ.jsonl</code>, qui continue d'écrire si la base est en panne.</td></tr>
+    <tr><td class="f">src/lib/logger-core.mjs</td><td class="l">100–122</td><td><code>normaliser()</code> + <code>empreinte()</code> : nombres → #, identifiants → &lt;id&gt;, guillemets → "…", puis sha1(composant + message + 1re ligne de pile).</td></tr>
+    <tr><td class="f">src/lib/logger-core.mjs</td><td class="l">125–153</td><td><code>hashIp()</code> (IP + sel) ; <code>masquer()</code> retire password, secret, token, cookie, authorization du contexte.</td></tr>
+    <tr><td class="f">src/lib/logger-core.mjs</td><td class="l">48–85</td><td><code>getDb()</code> : connexion unique (WAL, busy_timeout 3 s) ; un échec d'ouverture est journalisé en <b>fatal</b> dans le fichier.</td></tr>
+    <tr><td class="f">src/lib/logger-core.mjs</td><td class="l">241–272</td><td>Rétention : au démarrage puis toutes les 24 h (30 jours en base, 14 jours pour les fichiers).</td></tr>
+    <tr><td class="f">src/lib/logger.ts</td><td class="l">32–47</td><td>Version typée pour Astro : ajoute request-id, session, méthode, URL, navigateur et IP hachée de la requête.</td></tr>
+    <tr><td class="f">src/data/diagnostics.mjs</td><td class="l">8–181</td><td>26 règles « motif → piste » (SQLITE_CONSTRAINT_CHECK, SQLITE_BUSY, robots en 404, 429, lenteurs, TypeError…) et <code>trouverPiste()</code>.</td></tr>
+    <tr><td class="f">db/schema.sql</td><td class="l">4–30</td><td>Tables <code>logs</code> (+ 6 index) et <code>issue_status</code>, créées au démarrage.</td></tr>
+
+    <tr class="groupe"><td colspan="3">Navigateur et visiteurs</td></tr>
+    <tr><td class="f">src/components/ClientLogger.astro</td><td class="l">8–10</td><td>Script de 1,5 Ko dans le <code>&lt;head&gt;</code> : <code>onerror</code>, <code>unhandledrejection</code>, ressources manquantes, <code>fetch</code> en échec ou ≥ 500 (avec le <code>x-request-id</code> de la réponse, qui relie front et back), file de 20 événements dédoublonnés, envoi par <code>sendBeacon</code>.</td></tr>
+    <tr><td class="f">src/pages/api/logs/client.ts</td><td class="l">21–57</td><td>Réception des lots : validation zod (≤ 20), 60 envois/min/IP, composant forcé à <code>front</code>, rattachement au request-id serveur.</td></tr>
+    <tr><td class="f">src/components/AdaVoix.astro<br>src/scripts/socle.ts<br>src/pages/500.astro</td><td class="l">52–72<br>101<br>37</td><td>Erreurs métier côté navigateur : synthèse vocale absente ou en échec ; mémoire &gt; 250 Mo ; page d'erreur « faille temporelle » vue (avec son code incident).</td></tr>
+    <tr><td class="f">src/scripts/socle.ts<br>src/pages/api/report.ts</td><td class="l">113–148<br>24–60</td><td>« Signaler un problème » : message, URL, heure du navigateur, session et 10 dernières erreurs → log <code>signalement</code> et référence <code>REF-XXXXXX</code> affichée au visiteur.</td></tr>
+
+    <tr class="groupe"><td colspan="3">Serveur web</td></tr>
+    <tr><td class="f">server.mjs</td><td class="l">91–117</td><td>Request-id (requête et réponse) ; à la fin de chaque réponse : 404 → warn, 5xx → error, &gt; 1,5 s → warn.</td></tr>
+    <tr><td class="f">server.mjs</td><td class="l">176–188</td><td>Gestionnaire d'erreurs Express : log + page minimale avec le code incident.</td></tr>
+    <tr><td class="f">server.mjs</td><td class="l">190–216</td><td><code>uncaughtException</code> / <code>unhandledRejection</code> → fatal ; mémoire RSS &gt; 200 Mo vérifiée toutes les 60 s.</td></tr>
+    <tr><td class="f">server.mjs</td><td class="l">218–254</td><td>Ouverture de la base, rétention, démarrage et arrêt journalisés, alerte si le mot de passe admin est celui par défaut.</td></tr>
+    <tr><td class="f">src/middleware.ts</td><td class="l">9–72</td><td>Pages dynamiques : exceptions de rendu (l. 43–55), 404/5xx sans Express en dev (l. 57–64), protection de <code>/admin</code>.</td></tr>
+
+    <tr class="groupe"><td colspan="3">API, base de données, autres couches</td></tr>
+    <tr><td class="f">src/lib/http.ts</td><td class="l">33–71</td><td><code>apiHandler()</code> : zod refusé → 400 warn ; limite → 429 warn ; exception → 500 error avec code incident.</td></tr>
+    <tr><td class="f">src/lib/formulaires.ts</td><td class="l">27–92</td><td>Formulaires sans JS (livre d'or, propositions) : robot, limite, validation, échec d'enregistrement → <code>api:livre-or</code>, <code>api:propositions</code>.</td></tr>
+    <tr><td class="f">src/lib/db.ts</td><td class="l">43–77</td><td><code>executer()</code> : chronomètre chaque requête, attrape l'erreur SQLite et journalise code, SQL, table, <b>noms</b> des paramètres (jamais les valeurs) et durée ; requête &gt; 200 ms → warn ; relance une <code>ErreurBase</code> (l. 14–25).</td></tr>
+    <tr><td class="f">src/pages/admin/login.astro<br>src/pages/admin/logout.ts</td><td class="l">23–31<br>10</td><td><code>auth</code> : échec de connexion (warn), trop d'essais (warn), connexion et déconnexion (info).</td></tr>
+    <tr><td class="f">src/pages/api/souvenirs/[slug].ts</td><td class="l">16</td><td><code>contenu</code> : œuvre inconnue demandée à l'API.</td></tr>
+    <tr><td class="f">src/pages/api/admin/chaos.ts</td><td class="l">33–110</td><td>Pannes volontaires de la démo, dont l'appel externe en timeout (<code>externe</code>, l. 83–100).</td></tr>
+
+    <tr class="groupe"><td colspan="3">Consultation</td></tr>
+    <tr><td class="f">src/lib/journal-admin.ts</td><td class="l">94–203<br>205–273<br>276–358</td><td>Résumé et phrase automatique (cause = couche la plus profonde à égalité) ; problèmes et tendances 7 jours ; filtres du journal et fiche corrélée.</td></tr>
+    <tr><td class="f">src/pages/admin/*</td><td class="l">—</td><td>Résumé, journal, fiche (<code>logs/[id].astro</code>, rapport Markdown), problèmes, santé, chaos, modération.</td></tr>
+    <tr><td class="f">src/pages/api/admin/export.ts</td><td class="l">21–79</td><td>Export CSV ou JSON lu en flux (<code>stmt.iterate()</code>, connexion en lecture seule).</td></tr>
+    <tr><td class="f">src/pages/api/admin/issue.ts</td><td class="l">16–26</td><td>Statut d'un problème : ouvert, transmis, résolu, ignoré, avec une note.</td></tr>
+    <tr><td class="f">scripts/seed-logs.mjs<br>scripts/purge-logs.mjs</td><td class="l">—</td><td>Scénario de démo sur 7 jours (incident d'hier 15h45) ; purge manuelle selon la rétention.</td></tr>
+  </tbody>
+</table>
+
+<h2>4. Installer et configurer</h2>
+<div class="deux">
+<div>
+<h3>En local</h3>
+<pre>npm install
+cp .env.example .env    # mot de passe, secrets
+npm run build
+npm start               # http://localhost:4321
+npm run seed:logs       # scénario de démo</pre>
+<p class="note">Node.js 22.23.4 ou plus récent. La base <code>data/musee.db</code> et le dossier <code>logs/</code> sont créés au premier démarrage.</p>
+<h3>Déploiement</h3>
+<p><b>Render</b> : fichier <code>render.yaml</code> (Blueprint) ; <code>npm run start:render</code> recrée la démo à chaque démarrage. <b>Docker</b> : <code>docker compose up -d --build</code> (volumes <code>data/</code> et <code>logs/</code>, conteneur limité à 256 Mo). Détails : README, sections 2 à 4.</p>
+</div>
+<div>
+<h3>Variables utiles au journal</h3>
+<table>
+  <tbody>
+    <tr><td class="f">DATABASE_PATH</td><td>Fichier SQLite (<code>./data/musee.db</code>)</td></tr>
+    <tr><td class="f">LOG_DIR</td><td>Fichiers JSONL de secours (<code>./logs</code>)</td></tr>
+    <tr><td class="f">LOG_RETENTION_DAYS</td><td>Rétention en base (30)</td></tr>
+    <tr><td class="f">RELEASE</td><td>Version inscrite dans chaque log</td></tr>
+    <tr><td class="f">ADMIN_PASSWORD</td><td>Accès à <code>/admin</code></td></tr>
+    <tr><td class="f">SESSION_SECRET</td><td>Signature HMAC du cookie admin</td></tr>
+    <tr><td class="f">IP_SALT</td><td>Sel du hachage des IP</td></tr>
+    <tr><td class="f">TRUST_PROXY</td><td>Proxy de confiance (vraie IP derrière Render ou Caddy)</td></tr>
+  </tbody>
+</table>
+</div>
+</div>
+
+<h3>Sans l'interface</h3>
+<pre>sqlite3 data/musee.db "SELECT ts, level, component, message, hint FROM logs
+   WHERE level IN ('error','fatal') ORDER BY ts DESC LIMIT 20;"
+grep '"level":"error"' logs/2026-12-04.jsonl          # fichier de secours, une ligne JSON par log
+curl https://musee-2046-gv38.onrender.com/api/health  # santé publique (base, mémoire, version)</pre>
+
+<h2>5. Confidentialité et robustesse</h2>
+<ul>
+  <li>Adresses IP <b>hachées avec un sel</b>, jamais stockées en clair ; aucune valeur de paramètre SQL dans les logs ; clés sensibles du contexte masquées.</li>
+  <li>Messages, piles et contextes tronqués (1000 car., 8 Ko, 4 Ko) ; rétention automatique de 30 jours.</li>
+  <li>L'écriture d'un log ne peut jamais faire planter une page ; si la base est indisponible, le fichier de secours garde la trace (y compris de la panne de base).</li>
+  <li>Collecte navigateur bornée (20 événements par page, 60 envois par minute et par IP) ; administration protégée par mot de passe comparé en temps constant, cookie signé HMAC <code>HttpOnly</code>, <code>SameSite=Strict</code>, 5 essais par 15 min.</li>
+</ul>
+
+<p class="pied">Musée 2046 · Nuit de l'Info 2026 · Lignes indiquées pour le commit publié sur la branche <code>main</code> du dépôt. Installation complète, défi Red Bull et structure du projet : <code>README.md</code> ; choix techniques et écarts au cahier des charges : <code>DECISIONS.md</code>.</p>
+
+</body>
+</html>
